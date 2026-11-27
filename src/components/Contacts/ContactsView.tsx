@@ -128,6 +128,7 @@ const INTERACTIONS: {
 const MobileContactCard: React.FC<{
   canDeleteContacts: boolean;
   contact: Contact;
+  followUpBadge?: React.ReactNode;
   onUpdateStage: ContactsViewProps['onUpdateStage'];
   onToggleInteraction?: ContactsViewProps['onToggleInteraction'];
   onSelectConversationByContactId: ContactsViewProps['onSelectConversationByContactId'];
@@ -149,7 +150,9 @@ const MobileContactCard: React.FC<{
     suggestedNextAction: string;
   }>>;
   conversations: Conversation[];
-}> = ({ canDeleteContacts, contact, onUpdateStage, onToggleInteraction, onSelectConversationByContactId, onDeleteContact, handleSummarizeConversation, isSummaryLoading, summaryWait, summaryData, setSummaryData, conversations, onEditPrice }) => {
+
+}> = ({ canDeleteContacts, contact, followUpBadge, onUpdateStage, onToggleInteraction, onSelectConversationByContactId, onDeleteContact, handleSummarizeConversation, isSummaryLoading, summaryWait, summaryData, setSummaryData, conversations, onEditPrice }) => {
+
   const [showDetails, setShowDetails] = useState(false);
   const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
   const detailsId = `contact-details-${contact.id}`;
@@ -191,7 +194,7 @@ const MobileContactCard: React.FC<{
           💰 ${contact.dealValue.toLocaleString()}
         </span>
       </div>
-
+{followUpBadge}
       {/* Estado actual + score IA */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-start gap-1">
@@ -403,6 +406,60 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
   const [selectedChannel, setSelectedChannel] = useState<string>('all');
   const [selectedOrigin, setSelectedOrigin] = useState<string>('all');
+
+
+const [followUpActivity, setFollowUpActivity] =
+  useState<Record<string, string>>({});
+
+const [followUpStatus, setFollowUpStatus] =
+  useState<'loading' | 'ready' | 'error'>('loading');
+
+const [followUpFilter, setFollowUpFilter] =
+  useState('all');
+
+const [followUpOrder, setFollowUpOrder] =
+  useState('default');
+
+const [followUpRefresh, setFollowUpRefresh] =
+  useState(0);
+
+useEffect(() => {
+  if (viewMode !== 'kanban') return;
+
+  const controller = new AbortController();
+
+  setFollowUpStatus('loading');
+
+  const loadActivity = async () => {
+    try {
+      const response = await fetch('/api/contacts/follow-up', {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error('No se pudo obtener la actividad');
+      }
+
+      if (controller.signal.aborted) return;
+
+      setFollowUpActivity(result.data);
+      setFollowUpStatus('ready');
+    } catch {
+      if (controller.signal.aborted) return;
+
+      setFollowUpActivity({});
+      setFollowUpStatus('error');
+    }
+  };
+
+  void loadActivity();
+
+  return () => controller.abort();
+}, [viewMode, followUpRefresh]);
+
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const [addContactError, setAddContactError] = useState<string | null>(null);
   const [isSavingContact, setIsSavingContact] = useState<boolean>(false);
@@ -606,6 +663,79 @@ const draggedContactRef = useRef<string | null>(null);
     }
   ];
 
+const getFollowUpDays = (contactId: string): number | null => {
+  const date = followUpActivity[contactId];
+
+  if (!date) return null;
+
+  const timestamp = new Date(date).getTime();
+
+  if (!Number.isFinite(timestamp) || timestamp > Date.now()) {
+    return null;
+  }
+
+  return Math.floor(
+    (Date.now() - timestamp) / (1000 * 60 * 60 * 24)
+  );
+};
+
+const getFollowUpLevel = (contact: Contact) => {
+  if (
+    contact.stage === 'closed_won' ||
+    contact.stage === 'closed_lost'
+  ) {
+    return 'closed';
+  }
+
+  if (followUpStatus !== 'ready') return 'unavailable';
+
+  const days = getFollowUpDays(contact.id);
+
+  if (days === null) return 'unknown';
+  if (days >= 7) return 'urgent';
+  if (days >= 3) return 'pending';
+
+  return 'recent';
+};
+
+const renderFollowUpBadge = (contact: Contact) => {
+  const level = getFollowUpLevel(contact);
+
+  if (level === 'closed' || level === 'unavailable') {
+    return null;
+  }
+
+  const days = getFollowUpDays(contact.id);
+
+  const styles = {
+    recent: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+    pending: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+    urgent: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+    unknown: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  };
+
+  const labels = {
+    recent: 'Actividad reciente',
+    pending: 'Requiere seguimiento',
+    urgent: 'Seguimiento urgente',
+    unknown: 'Sin actividad registrada',
+  };
+
+  return (
+    <div
+      className={`mt-2 rounded-lg px-2 py-1 text-[10px] font-semibold ${styles[level]}`}
+      title="Según el último mensaje registrado en el CRM"
+    >
+      {labels[level]}
+      {days !== null && (
+        <span className="ml-1">
+          · {days === 0 ? 'Menos de 1 día' : `${days} d`}
+        </span>
+      )}
+    </div>
+  );
+};
+
   // Filter Contacts
   const originOptions = Array.from(
     new Set(contacts.map((contact) => contact.origin?.trim()).filter((origin): origin is string => Boolean(origin)))
@@ -621,6 +751,38 @@ const draggedContactRef = useRef<string | null>(null);
       c.origin?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesChannel && matchesOrigin && matchesSearch;
   });
+
+const getStageFollowUpContacts = (stageId: string) => {
+  const result = filteredContacts.filter(contact => {
+    if (contact.stage !== stageId) return false;
+
+    if (
+      followUpFilter === 'all' ||
+      followUpStatus !== 'ready'
+    ) {
+      return true;
+    }
+
+    return getFollowUpLevel(contact) === followUpFilter;
+  });
+
+  if (followUpOrder === 'value') {
+    result.sort((a, b) => b.dealValue - a.dealValue);
+  }
+
+  if (
+    followUpOrder === 'days' &&
+    followUpStatus === 'ready'
+  ) {
+    result.sort(
+      (a, b) =>
+        (getFollowUpDays(b.id) ?? -1) -
+        (getFollowUpDays(a.id) ?? -1)
+    );
+  }
+
+  return result;
+};
 
   // Calculate Totals
   const totalPipelineValue = filteredContacts.reduce((acc, c) => acc + c.dealValue, 0);
@@ -1044,6 +1206,74 @@ const isNewContactFormValid = trimmedName.length > 0;
         </div>
       </div>
 
+{viewMode === 'kanban' && (
+  <div className="flex flex-wrap items-center gap-2 px-4 lg:px-6 py-3 border-b border-slate-200 dark:border-slate-800">
+
+    <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+      Seguimiento comercial
+    </span>
+
+    <select
+      aria-label="Filtrar seguimiento comercial"
+      value={followUpFilter}
+      disabled={followUpStatus !== 'ready'}
+      onChange={e => {
+        setFollowUpFilter(e.target.value);
+        setSelectedIds(new Set());
+      }}
+      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 dark:text-slate-200 px-3 py-2 text-xs"
+    >
+      <option value="all">Todos los contactos</option>
+      <option value="recent">Actividad reciente</option>
+      <option value="pending">Requiere seguimiento</option>
+      <option value="urgent">Seguimiento urgente</option>
+      <option value="unknown">Sin actividad registrada</option>
+    </select>
+
+    <select
+      aria-label="Ordenar oportunidades"
+      value={followUpOrder}
+      onChange={e => setFollowUpOrder(e.target.value)}
+      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 dark:text-slate-200 px-3 py-2 text-xs"
+    >
+      <option value="default">Orden original</option>
+      <option value="value">Mayor valor comercial</option>
+      <option
+        value="days"
+        disabled={followUpStatus !== 'ready'}
+      >
+        Mayor inactividad
+      </option>
+    </select>
+
+    <button
+      type="button"
+      disabled={followUpStatus === 'loading'}
+      onClick={() => {
+        setFollowUpFilter('all');
+        setSelectedIds(new Set());
+        setFollowUpRefresh(previous => previous + 1);
+      }}
+      className="rounded-lg bg-slate-100 dark:bg-slate-800 dark:text-slate-200 px-3 py-2 text-xs font-semibold disabled:opacity-50"
+    >
+      Actualizar actividad
+    </button>
+
+    {followUpStatus === 'loading' && (
+      <span className="text-xs text-slate-500">
+        Consultando actividad...
+      </span>
+    )}
+
+    {followUpStatus === 'error' && (
+      <span className="text-xs text-amber-600">
+        Actividad no disponible. Intenta actualizar.
+      </span>
+    )}
+
+  </div>
+)}
+
       {/* MAIN VIEW CONTENT */}
       <div className="flex-1 p-4 lg:p-6 overflow-y-auto overflow-x-hidden lg:overflow-x-auto">
         {viewMode === 'kanban' ? (
@@ -1051,7 +1281,7 @@ const isNewContactFormValid = trimmedName.length > 0;
             {/* KANBAN BOARD - DESKTOP (>= lg) */}
             <div className="hidden lg:flex gap-4 min-w-1100px h-full items-start">
               {stages.map(stg => {
-                const stageContacts = filteredContacts.filter(c => c.stage === stg.id);
+                const stageContacts = getStageFollowUpContacts(stg.id);
                 const stageTotal = stageContacts.reduce((acc, c) => acc + c.dealValue, 0);
 
                 return (
@@ -1281,7 +1511,7 @@ const isNewContactFormValid = trimmedName.length > 0;
                                 </div>
                               </div>
                             </div>
-
+{renderFollowUpBadge(contact)}
                             {/* 4 Interaction Indicator Boxes & Score Pill */}
                             <div className="flex flex-row items-center justify-between gap-1.5 pt-0.5">
                               <div className="flex items-start gap-1">
@@ -1417,6 +1647,7 @@ const isNewContactFormValid = trimmedName.length > 0;
                               key={contact.id}
                               canDeleteContacts={canDeleteContacts}
                               contact={contact}
+                              followUpBadge={renderFollowUpBadge(contact)}
                               onUpdateStage={onUpdateStage}
                               onToggleInteraction={onToggleInteraction}
                               onSelectConversationByContactId={onSelectConversationByContactId}
