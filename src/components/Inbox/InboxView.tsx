@@ -1259,6 +1259,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
                       <span className="flex items-center gap-1">{msg.senderName ? msg.senderName : isAgent ? <><Headset className="w-2.5 h-2.5" /> Asesor XIO</> : contact.name}</span>
                       <span>·</span>
                       <span>{msg.timestamp}</span>
+                      {msg.status === 'pending' && <span>Pendiente de confirmación</span>}
                       {msg.aiGenerated && (
                         <span className="px-1.5 py-0.2 bg-emerald-200 text-emerald-900 font-extrabold rounded-md shadow-2xs flex items-center gap-1">
                           <Sparkles className="w-2.5 h-2.5" /> Bot IA

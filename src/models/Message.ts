@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-import { SocialChannel } from '@/types';
+import type { Message, SocialChannel } from '@/types';
 import { InteractiveContent } from '@/lib/whatsappInteractive';
 
 export interface IMessage extends Document {
@@ -10,7 +10,7 @@ export interface IMessage extends Document {
   text: string;
   timestamp: string;
   channel: SocialChannel;
-  status: 'sent' | 'delivered' | 'read' | 'failed';
+  status: Message['status'];
   mediaUrl?: string;
   hasMedia?: boolean;
   mediaType?: 'image' | 'audio' | 'video' | 'document' | 'sticker';
@@ -46,7 +46,7 @@ const MessageSchema: Schema = new Schema(
     },
     status: {
       type: String,
-      enum: ['sent', 'delivered', 'read', 'failed'],
+      enum: ['pending', 'sent', 'delivered', 'read', 'failed'],
       default: 'sent'
     },
     mediaUrl: { type: String },

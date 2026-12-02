@@ -493,6 +493,9 @@ export default function HomePage() {
     const conv = conversations.find(c => c.id === conversationId);
     if (!conv) return;
 
+    const textoManualDeWhatsApp = conv.channel === 'whatsapp' && !aiGenerated &&
+      !mediaUrl && !interactive && !!text.trim();
+
     const esImagenAdjunta =
       !!mediaUrl &&
       ((mediaType || (mediaUrl.startsWith('data:image/') ? 'image' : undefined)) === 'image');
@@ -504,7 +507,9 @@ export default function HomePage() {
     const nombreDocumento = esDocumento ? (filename || text.trim() || 'Documento') : undefined;
 
     const newMsg: Message = {
-      id: `m_${Date.now()}`,
+      id: textoManualDeWhatsApp
+        ? `m_${crypto.getRandomValues(new Uint32Array(4)).join('-')}`
+        : `m_${Date.now()}`,
       conversationId,
       createdAt: new Date().toISOString(),
       sender: 'agent',
@@ -512,7 +517,7 @@ export default function HomePage() {
       text: interactive ? interactive.body : text,
       timestamp,
       channel: conv.channel,
-      status: 'sent',
+      status: textoManualDeWhatsApp ? 'pending' : 'sent',
       aiGenerated,
       // Los documentos enviados solo conservan la tarjeta y sus metadatos en
       // Mongo; el binario de origen no se deja como una descarga en el chat.
@@ -579,6 +584,32 @@ export default function HomePage() {
       return c;
     }));
 
+
+    if (textoManualDeWhatsApp) {
+      const response = await apiFetch('/api/whatsapp/send-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: newMsg.id, conversationId, text }),
+      }).catch(() => null);
+      const result = await response?.json().catch(() => null);
+      let status: Message['status'] = 'pending';
+      if (result?.status === 'sent' || result?.status === 'failed') {
+        status = result.status;
+      } else if (response && response.status >= 400 && response.status < 500) {
+        status = 'failed';
+      }
+
+      setMessagesMap(prev => ({
+        ...prev,
+        [conversationId]: (prev[conversationId] || []).map(message =>
+          message.id === newMsg.id ? { ...message, status } : message
+        ),
+      }));
+      if (!response?.ok) {
+        setWhatsappError(result?.error || 'No se pudo confirmar el envío de WhatsApp.');
+      }
+      return;
+    }
 
     if (conv.channel === 'whatsapp') {
       // Priorizar el handle si contiene @lid (es el identificador real de WhatsApp).

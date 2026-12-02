@@ -81,7 +81,7 @@ export interface Message {
   // 'failed' cubre el caso de que el mensaje se guarde pero no llegue a salir
   // al canal (sin credenciales o error del proveedor), para no dar por
   // enviado algo que el destinatario nunca recibio.
-  status: 'sent' | 'delivered' | 'read' | 'failed';
+  status: 'pending' | 'sent' | 'delivered' | 'read' | 'failed';
   mediaUrl?: string;
   hasMedia?: boolean;
   mediaType?: 'image' | 'audio' | 'video' | 'document' | 'sticker';
