@@ -499,6 +499,10 @@ export default function HomePage() {
     const esImagenAdjunta =
       !!mediaUrl &&
       ((mediaType || (mediaUrl.startsWith('data:image/') ? 'image' : undefined)) === 'image');
+    const enviarImagenYTexto = esImagenAdjunta && !!text.trim();
+    const imagenManualDeWhatsApp = conv.channel === 'whatsapp' && !aiGenerated &&
+      !interactive && esImagenAdjunta;
+    const guardarAntesDeEnviar = textoManualDeWhatsApp || imagenManualDeWhatsApp;
     const esAudioSimulado = !!mediaUrl && mediaUrl.startsWith('data:audio/');
     const esVideo = !!mediaUrl && mediaUrl.startsWith('data:video/');
     const esDocumentoWhatsApp = conv.channel === 'whatsapp' && !!mediaUrl &&
@@ -507,7 +511,7 @@ export default function HomePage() {
     const nombreDocumento = esDocumento ? (filename || text.trim() || 'Documento') : undefined;
 
     const newMsg: Message = {
-      id: textoManualDeWhatsApp
+      id: guardarAntesDeEnviar
         ? `m_${crypto.getRandomValues(new Uint32Array(4)).join('-')}`
         : `m_${Date.now()}`,
       conversationId,
@@ -517,7 +521,7 @@ export default function HomePage() {
       text: interactive ? interactive.body : text,
       timestamp,
       channel: conv.channel,
-      status: textoManualDeWhatsApp ? 'pending' : 'sent',
+      status: guardarAntesDeEnviar ? 'pending' : 'sent',
       aiGenerated,
       // Los documentos enviados solo conservan la tarjeta y sus metadatos en
       // Mongo; el binario de origen no se deja como una descarga en el chat.
@@ -530,7 +534,6 @@ export default function HomePage() {
       interactive
     };
 
-    const enviarImagenYTexto = esImagenAdjunta && !!text.trim();
     let textoImagenWhatsAppEnviado = false;
 
     const imageMsg: Message = {
@@ -607,6 +610,39 @@ export default function HomePage() {
       }));
       if (!response?.ok) {
         setWhatsappError(result?.error || 'No se pudo confirmar el envío de WhatsApp.');
+      }
+      return;
+    }
+
+    if (imagenManualDeWhatsApp) {
+      const idImagen = enviarImagenYTexto ? imageMsg.id : newMsg.id;
+      const response = await apiFetch('/api/whatsapp/send-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: newMsg.id, conversationId, text, media: mediaUrl, filename, mimetype }),
+      }).catch(() => null);
+      const result = await response?.json().catch(() => null);
+      const noGuardado = response && response.status >= 400 && response.status < 500;
+      const statusOnError = noGuardado ? 'failed' : 'pending';
+
+      setMessagesMap(prev => ({
+        ...prev,
+        [conversationId]: (prev[conversationId] || []).map(message => {
+          if (message.id === idImagen) {
+            return {
+              ...message,
+              status: result?.imageStatus ?? statusOnError,
+              mediaUrl: result?.mediaUrl ?? message.mediaUrl,
+            };
+          }
+          if (enviarImagenYTexto && message.id === textMsg.id) {
+            return { ...message, status: result?.textStatus ?? result?.imageStatus ?? statusOnError };
+          }
+          return message;
+        }),
+      }));
+      if (!response?.ok) {
+        setWhatsappError(result?.error || 'No se pudo confirmar el envío por WhatsApp.');
       }
       return;
     }
