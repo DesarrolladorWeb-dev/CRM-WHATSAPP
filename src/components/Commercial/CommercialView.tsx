@@ -312,7 +312,7 @@ const selectableContacts = contacts.filter(
   const visibleItems = items.filter((item) => {
     const query = search.trim().toLowerCase();
 
-    
+
 const matchesSearch = [
   item.title,
   item.description,
@@ -373,7 +373,7 @@ useEffect(() => {
     setShowForm(true);
   }
 
-  
+
 
 function openEdit(item: FollowUp) {
   setEditingId(item.id);
@@ -394,7 +394,7 @@ function openEdit(item: FollowUp) {
 }
 
 
-  
+
 async function save(event: React.FormEvent) {
   event.preventDefault();
 
@@ -420,7 +420,7 @@ async function save(event: React.FormEvent) {
 
   try {
 
-      
+
 const payload = {
   title: form.title.trim(),
   description: form.description.trim(),
@@ -481,7 +481,7 @@ const payload = {
     id: string,
     status: "completed" | "cancelled"
   ) {
-    
+
 if (saving) return;
 
 
@@ -934,7 +934,7 @@ if (saving) return;
                         </h3>
                         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                           {item.contact.name} ·{" "}
-                         
+
 {item.responsible?.name ||
   item.assignedTo?.name ||
   "Sin responsable"}
@@ -1019,7 +1019,7 @@ if (saving) return;
                     </div>
                   </article>
                 );
-              
+
               })}
             </div>
           )}
