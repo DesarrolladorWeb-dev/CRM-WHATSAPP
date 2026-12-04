@@ -9,7 +9,19 @@
 * 🟢 You can import this file directly.
 */
 
+export const CommercialFollowUpPriority = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high'
+} as const
+
+export type CommercialFollowUpPriority = (typeof CommercialFollowUpPriority)[keyof typeof CommercialFollowUpPriority]
 
 
-// This file is empty because there are no enums in the schema.
-export {}
+export const CommercialFollowUpStatus = {
+  pending: 'pending',
+  completed: 'completed',
+  cancelled: 'cancelled'
+} as const
+
+export type CommercialFollowUpStatus = (typeof CommercialFollowUpStatus)[keyof typeof CommercialFollowUpStatus]

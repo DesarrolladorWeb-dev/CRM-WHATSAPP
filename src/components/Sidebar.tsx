@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   MessageSquare, LayoutDashboard, Target, Megaphone, Zap, TrendingUp, X,
-  Smartphone, Rocket, Sparkles
+ Smartphone, Rocket, Sparkles, BriefcaseBusiness
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -40,6 +40,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badge: <><Rocket className="w-2.5 h-2.5 inline mr-0.5" />Ventas</>,
       badgeColor: 'bg-emerald-950/80 text-emerald-400 font-bold border border-emerald-700/60'
     },
+    {
+  id: 'commercial',
+  label: 'Gestión Comercial',
+  icon: BriefcaseBusiness,
+  badge: null
+},
     {
       id: 'segments',
       label: 'Segmentos de Leads',

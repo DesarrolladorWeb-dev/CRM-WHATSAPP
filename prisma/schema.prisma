@@ -11,7 +11,7 @@
 
 generator client {
   provider = "prisma-client"
-  output = "../src/generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -23,15 +23,17 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model User {
-  id           String    @id @default(cuid())
-  name         String
-  email        String    @unique
-  password     String    @map("password")
-  role         String    @default("agent")
-  avatarUrl    String?   @map("avatar_url")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-  sessions     Session[]
+  id                          String               @id @default(cuid())
+  name                        String
+  email                       String               @unique
+  password                    String               @map("password")
+  role                        String               @default("agent")
+  avatarUrl                   String?              @map("avatar_url")
+  createdAt                   DateTime             @default(now()) @map("created_at")
+  updatedAt                   DateTime             @updatedAt @map("updated_at")
+  sessions                    Session[]
+  commercialFollowUpsCreated  CommercialFollowUp[] @relation("CommercialFollowUpCreator")
+  commercialFollowUpsAssigned CommercialFollowUp[] @relation("CommercialFollowUpAssignee")
 
   @@map("users")
 }
@@ -56,15 +58,15 @@ model Session {
 // ---------------------------------------------------------------------------
 
 model ApiKey {
-  id          String       @id
+  id          String   @id
   name        String
   // Hash HMAC-SHA256 de la clave (src/lib/apiKeySecurity.ts). Nunca texto plano.
-  keyHash     String       @unique @map("key_hash")
-  keyPrefix   String       @map("key_prefix")
-  permissions String[]     @default(["read"])
-  lastUsed    String       @default("Nunca") @map("last_used")
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt   DateTime     @updatedAt @map("updated_at")
+  keyHash     String   @unique @map("key_hash")
+  keyPrefix   String   @map("key_prefix")
+  permissions String[] @default(["read"])
+  lastUsed    String   @default("Nunca") @map("last_used")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("api_keys")
 }
@@ -74,35 +76,36 @@ model ApiKey {
 // ---------------------------------------------------------------------------
 
 model Contact {
-  id            String              @id
-  name          String
-  avatarUrl     String              @default("") @map("avatar_url")
-  handle        String              @unique
-  phone         String?
-  email         String?
-  channel       String              @default("whatsapp")
-  origin        String?
-  sentiment     String              @default("neutral")
-  leadScore     Int                 @default(50) @map("lead_score")
-  stage         String              @default("lead")
-  dealValue     Float               @default(0) @map("deal_value")
-  notes         String              @default("")
-  location      String?
-  company       String?
+  id                  String               @id
+  name                String
+  avatarUrl           String               @default("") @map("avatar_url")
+  handle              String               @unique
+  phone               String?
+  email               String?
+  channel             String               @default("whatsapp")
+  origin              String?
+  sentiment           String               @default("neutral")
+  leadScore           Int                  @default(50) @map("lead_score")
+  stage               String               @default("lead")
+  dealValue           Float                @default(0) @map("deal_value")
+  notes               String               @default("")
+  location            String?
+  company             String?
   // Esquema dinamico por contacto (equivalente al custom_fields NoSQL del diagrama).
-  customFields  Json                @default("{}") @map("custom_fields")
-  lastActive    String              @default("Ahora") @map("last_active")
+  customFields        Json                 @default("{}") @map("custom_fields")
+  lastActive          String               @default("Ahora") @map("last_active")
   // Baja de difusion masiva. Un contacto con optedOut queda excluido de TODA
   // campana (cualquier canal); las conversaciones 1 a 1 del Inbox no se ven
   // afectadas. Es un requisito legal en la mayoria de paises, no una
   // preferencia de producto.
-  optedOut      Boolean             @default(false) @map("opted_out")
-  createdAt     DateTime            @default(now()) @map("created_at")
-  updatedAt     DateTime            @updatedAt @map("updated_at")
-  contactTags   ContactTag[]
-  interactions  ContactInteraction?
-  conversations Conversation[]
-  campaignSends CampaignRecipient[]
+  optedOut            Boolean              @default(false) @map("opted_out")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  contactTags         ContactTag[]
+  interactions        ContactInteraction?
+  conversations       Conversation[]
+  campaignSends       CampaignRecipient[]
+  commercialFollowUps CommercialFollowUp[]
 
   @@index([channel])
   @@index([origin])
@@ -222,44 +225,44 @@ model SegmentTag {
 // ---------------------------------------------------------------------------
 
 model Campaign {
-  id             String   @id
+  id             String              @id
   title          String
-  channel        String   @default("whatsapp")
-  segmentId      String   @map("segment_id")
-  segment        Segment  @relation(fields: [segmentId], references: [id])
+  channel        String              @default("whatsapp")
+  segmentId      String              @map("segment_id")
+  segment        Segment             @relation(fields: [segmentId], references: [id])
   // Copia desnormalizada del nombre del segmento (ya presente en la app).
-  segmentName    String   @default("") @map("segment_name")
-  content        String   @default("")
-  imageUrl       String?  @map("image_url")
+  segmentName    String              @default("") @map("segment_name")
+  content        String              @default("")
+  imageUrl       String?             @map("image_url")
   // Ciclo de vida: draft -> scheduled -> running -> completed
   //                              \-> paused -> running
   //                               \-> failed / cancelled
   // Las transiciones validas las impone src/lib/services/campaignStatus.ts;
   // aqui se guarda como texto porque el resto del esquema usa el mismo estilo.
-  status         String   @default("draft")
+  status         String              @default("draft")
   // Contadores desnormalizados: son una FOTO del ultimo recuento sobre
   // campaign_recipients, no la fuente de verdad. La fuente de verdad son las
   // filas de destinatarios; estos campos existen para poder listar campanas
   // sin agregar por cada una. Los recalcula campaignMetrics.ts.
-  sentCount      Int      @default(0) @map("sent_count")
-  deliveredCount Int      @default(0) @map("delivered_count")
-  openRate       Float    @default(0) @map("open_rate")
-  clickRate      Float    @default(0) @map("click_rate")
-  conversions    Int      @default(0)
+  sentCount      Int                 @default(0) @map("sent_count")
+  deliveredCount Int                 @default(0) @map("delivered_count")
+  openRate       Float               @default(0) @map("open_rate")
+  clickRate      Float               @default(0) @map("click_rate")
+  conversions    Int                 @default(0)
   // Texto libre heredado ("15 de marzo", "manana por la tarde"). Se conserva
   // porque hay filas que lo usan, pero NO se puede consultar por rango: es la
   // razon por la que las campanas programadas nunca salian. Solo decorativo.
-  scheduledDate  String?  @map("scheduled_date")
+  scheduledDate  String?             @map("scheduled_date")
   // Momento real en que la campana debe lanzarse, en UTC. Esta es la columna
   // que mira el worker (`campaignScheduler.ts`): si `status = 'scheduled'` y
   // `scheduledAt <= ahora`, la campana se lanza sola. Null = sin programar.
-  scheduledAt    DateTime? @map("scheduled_at")
-  launchedAt     DateTime? @map("launched_at")
-  completedAt    DateTime? @map("completed_at")
+  scheduledAt    DateTime?           @map("scheduled_at")
+  launchedAt     DateTime?           @map("launched_at")
+  completedAt    DateTime?           @map("completed_at")
   // Motivo de un estado 'failed' (sin destinatarios, canal caido, etc.).
-  failureReason  String?  @map("failure_reason")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  failureReason  String?             @map("failure_reason")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
   recipients     CampaignRecipient[]
 
   @@index([segmentId])
@@ -358,15 +361,15 @@ model QuickReplyCategory {
 }
 
 model QuickReply {
-  id        String   @id
-  title     String
-  emoji     String   @default("")
-  text      String   @default("")
-  imageUrl  String?  @map("image_url")
-  category  String   @default("general")
+  id           String             @id
+  title        String
+  emoji        String             @default("")
+  text         String             @default("")
+  imageUrl     String?            @map("image_url")
+  category     String             @default("general")
   categoryData QuickReplyCategory @relation(fields: [category], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
 
   @@index([category])
   @@map("quick_replies")
@@ -391,4 +394,67 @@ model WebhookConfig {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("webhook_config")
+}
+
+//
+// Centro de Gestion Comercial
+//
+
+enum CommercialFollowUpPriority {
+  low
+  medium
+  high
+}
+
+enum CommercialFollowUpStatus {
+  pending
+  completed
+  cancelled
+}
+
+model CommercialFollowUp {
+  id            String  @id @default(cuid())
+  contactId     String  @map("contact_id")
+  createdById   String? @map("created_by_id")
+  assignedToId  String? @map("assigned_to_id")
+  responsibleId String? @map("responsible_id")
+
+  title       String
+  description String @default("")
+
+  dueAt DateTime @map("due_at") @db.Timestamptz(3)
+
+  priority CommercialFollowUpPriority @default(medium)
+  status   CommercialFollowUpStatus   @default(pending)
+
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contact     Contact                @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  createdBy   User?                  @relation("CommercialFollowUpCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignedTo  User?                  @relation("CommercialFollowUpAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  responsible CommercialResponsible? @relation(fields: [responsibleId], references: [id], onDelete: Restrict)
+
+  @@index([contactId])
+  @@index([createdById])
+  @@index([status, dueAt])
+  @@index([assignedToId, status, dueAt])
+  @@index([responsibleId])
+  @@map("commercial_follow_ups")
+}
+
+model CommercialResponsible {
+  id             String   @id @default(cuid())
+  name           String   @db.VarChar(100)
+  normalizedName String   @unique @map("normalized_name") @db.VarChar(150)
+  role           String   @db.VarChar(80)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  followUps CommercialFollowUp[]
+
+  @@index([active, name])
+  @@map("commercial_responsibles")
 }

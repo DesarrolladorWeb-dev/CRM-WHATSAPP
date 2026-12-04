@@ -207,6 +207,8 @@ export type UserWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   sessions?: Prisma.SessionListRelationFilter
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpListRelationFilter
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -219,6 +221,8 @@ export type UserOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   sessions?: Prisma.SessionOrderByRelationAggregateInput
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpOrderByRelationAggregateInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -234,6 +238,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   sessions?: Prisma.SessionListRelationFilter
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpListRelationFilter
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -274,6 +280,8 @@ export type UserCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpCreateNestedManyWithoutCreatedByInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpCreateNestedManyWithoutAssignedToInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -286,6 +294,8 @@ export type UserUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutCreatedByInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutAssignedToInput
 }
 
 export type UserUpdateInput = {
@@ -298,6 +308,8 @@ export type UserUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpUpdateManyWithoutCreatedByNestedInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpUpdateManyWithoutAssignedToNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -310,6 +322,8 @@ export type UserUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutCreatedByNestedInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutAssignedToNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -383,6 +397,11 @@ export type UserScalarRelationFilter = {
   isNot?: Prisma.UserWhereInput
 }
 
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
+}
+
 export type StringFieldUpdateOperationsInput = {
   set?: string
 }
@@ -409,6 +428,38 @@ export type UserUpdateOneRequiredWithoutSessionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSessionsInput, Prisma.UserUpdateWithoutSessionsInput>, Prisma.UserUncheckedUpdateWithoutSessionsInput>
 }
 
+export type UserCreateNestedOneWithoutCommercialFollowUpsCreatedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCommercialFollowUpsCreatedInput, Prisma.UserUncheckedCreateWithoutCommercialFollowUpsCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCommercialFollowUpsCreatedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutCommercialFollowUpsAssignedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCommercialFollowUpsAssignedInput, Prisma.UserUncheckedCreateWithoutCommercialFollowUpsAssignedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCommercialFollowUpsAssignedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutCommercialFollowUpsCreatedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCommercialFollowUpsCreatedInput, Prisma.UserUncheckedCreateWithoutCommercialFollowUpsCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCommercialFollowUpsCreatedInput
+  upsert?: Prisma.UserUpsertWithoutCommercialFollowUpsCreatedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCommercialFollowUpsCreatedInput, Prisma.UserUpdateWithoutCommercialFollowUpsCreatedInput>, Prisma.UserUncheckedUpdateWithoutCommercialFollowUpsCreatedInput>
+}
+
+export type UserUpdateOneWithoutCommercialFollowUpsAssignedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCommercialFollowUpsAssignedInput, Prisma.UserUncheckedCreateWithoutCommercialFollowUpsAssignedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCommercialFollowUpsAssignedInput
+  upsert?: Prisma.UserUpsertWithoutCommercialFollowUpsAssignedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCommercialFollowUpsAssignedInput, Prisma.UserUpdateWithoutCommercialFollowUpsAssignedInput>, Prisma.UserUncheckedUpdateWithoutCommercialFollowUpsAssignedInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   name: string
@@ -418,6 +469,8 @@ export type UserCreateWithoutSessionsInput = {
   avatarUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpCreateNestedManyWithoutCreatedByInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpCreateNestedManyWithoutAssignedToInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -429,6 +482,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   avatarUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutCreatedByInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutAssignedToInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -456,6 +511,8 @@ export type UserUpdateWithoutSessionsInput = {
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpUpdateManyWithoutCreatedByNestedInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpUpdateManyWithoutAssignedToNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -467,6 +524,144 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutCreatedByNestedInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutAssignedToNestedInput
+}
+
+export type UserCreateWithoutCommercialFollowUpsCreatedInput = {
+  id?: string
+  name: string
+  email: string
+  password: string
+  role?: string
+  avatarUrl?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpCreateNestedManyWithoutAssignedToInput
+}
+
+export type UserUncheckedCreateWithoutCommercialFollowUpsCreatedInput = {
+  id?: string
+  name: string
+  email: string
+  password: string
+  role?: string
+  avatarUrl?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutAssignedToInput
+}
+
+export type UserCreateOrConnectWithoutCommercialFollowUpsCreatedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCommercialFollowUpsCreatedInput, Prisma.UserUncheckedCreateWithoutCommercialFollowUpsCreatedInput>
+}
+
+export type UserCreateWithoutCommercialFollowUpsAssignedInput = {
+  id?: string
+  name: string
+  email: string
+  password: string
+  role?: string
+  avatarUrl?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutCommercialFollowUpsAssignedInput = {
+  id?: string
+  name: string
+  email: string
+  password: string
+  role?: string
+  avatarUrl?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutCommercialFollowUpsAssignedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCommercialFollowUpsAssignedInput, Prisma.UserUncheckedCreateWithoutCommercialFollowUpsAssignedInput>
+}
+
+export type UserUpsertWithoutCommercialFollowUpsCreatedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCommercialFollowUpsCreatedInput, Prisma.UserUncheckedUpdateWithoutCommercialFollowUpsCreatedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCommercialFollowUpsCreatedInput, Prisma.UserUncheckedCreateWithoutCommercialFollowUpsCreatedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCommercialFollowUpsCreatedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCommercialFollowUpsCreatedInput, Prisma.UserUncheckedUpdateWithoutCommercialFollowUpsCreatedInput>
+}
+
+export type UserUpdateWithoutCommercialFollowUpsCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpUpdateManyWithoutAssignedToNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCommercialFollowUpsCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  commercialFollowUpsAssigned?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutAssignedToNestedInput
+}
+
+export type UserUpsertWithoutCommercialFollowUpsAssignedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCommercialFollowUpsAssignedInput, Prisma.UserUncheckedUpdateWithoutCommercialFollowUpsAssignedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCommercialFollowUpsAssignedInput, Prisma.UserUncheckedCreateWithoutCommercialFollowUpsAssignedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCommercialFollowUpsAssignedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCommercialFollowUpsAssignedInput, Prisma.UserUncheckedUpdateWithoutCommercialFollowUpsAssignedInput>
+}
+
+export type UserUpdateWithoutCommercialFollowUpsAssignedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCommercialFollowUpsAssignedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  commercialFollowUpsCreated?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 
@@ -476,10 +671,14 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
 
 export type UserCountOutputType = {
   sessions: number
+  commercialFollowUpsCreated: number
+  commercialFollowUpsAssigned: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessions?: boolean | UserCountOutputTypeCountSessionsArgs
+  commercialFollowUpsCreated?: boolean | UserCountOutputTypeCountCommercialFollowUpsCreatedArgs
+  commercialFollowUpsAssigned?: boolean | UserCountOutputTypeCountCommercialFollowUpsAssignedArgs
 }
 
 /**
@@ -499,6 +698,20 @@ export type UserCountOutputTypeCountSessionsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.SessionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCommercialFollowUpsCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CommercialFollowUpWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCommercialFollowUpsAssignedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CommercialFollowUpWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -510,6 +723,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   createdAt?: boolean
   updatedAt?: boolean
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
+  commercialFollowUpsCreated?: boolean | Prisma.User$commercialFollowUpsCreatedArgs<ExtArgs>
+  commercialFollowUpsAssigned?: boolean | Prisma.User$commercialFollowUpsAssignedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -549,6 +764,8 @@ export type UserSelectScalar = {
 export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "password" | "role" | "avatarUrl" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
+  commercialFollowUpsCreated?: boolean | Prisma.User$commercialFollowUpsCreatedArgs<ExtArgs>
+  commercialFollowUpsAssigned?: boolean | Prisma.User$commercialFollowUpsAssignedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -558,6 +775,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   name: "User"
   objects: {
     sessions: Prisma.$SessionPayload<ExtArgs>[]
+    commercialFollowUpsCreated: Prisma.$CommercialFollowUpPayload<ExtArgs>[]
+    commercialFollowUpsAssigned: Prisma.$CommercialFollowUpPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -963,6 +1182,8 @@ readonly fields: UserFieldRefs;
 export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   sessions<T extends Prisma.User$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  commercialFollowUpsCreated<T extends Prisma.User$commercialFollowUpsCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$commercialFollowUpsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommercialFollowUpPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  commercialFollowUpsAssigned<T extends Prisma.User$commercialFollowUpsAssignedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$commercialFollowUpsAssignedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommercialFollowUpPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1414,6 +1635,54 @@ export type User$sessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.SessionScalarFieldEnum | Prisma.SessionScalarFieldEnum[]
+}
+
+/**
+ * User.commercialFollowUpsCreated
+ */
+export type User$commercialFollowUpsCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CommercialFollowUp
+   */
+  select?: Prisma.CommercialFollowUpSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CommercialFollowUp
+   */
+  omit?: Prisma.CommercialFollowUpOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CommercialFollowUpInclude<ExtArgs> | null
+  where?: Prisma.CommercialFollowUpWhereInput
+  orderBy?: Prisma.CommercialFollowUpOrderByWithRelationInput | Prisma.CommercialFollowUpOrderByWithRelationInput[]
+  cursor?: Prisma.CommercialFollowUpWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CommercialFollowUpScalarFieldEnum | Prisma.CommercialFollowUpScalarFieldEnum[]
+}
+
+/**
+ * User.commercialFollowUpsAssigned
+ */
+export type User$commercialFollowUpsAssignedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CommercialFollowUp
+   */
+  select?: Prisma.CommercialFollowUpSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CommercialFollowUp
+   */
+  omit?: Prisma.CommercialFollowUpOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CommercialFollowUpInclude<ExtArgs> | null
+  where?: Prisma.CommercialFollowUpWhereInput
+  orderBy?: Prisma.CommercialFollowUpOrderByWithRelationInput | Prisma.CommercialFollowUpOrderByWithRelationInput[]
+  cursor?: Prisma.CommercialFollowUpWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CommercialFollowUpScalarFieldEnum | Prisma.CommercialFollowUpScalarFieldEnum[]
 }
 
 /**

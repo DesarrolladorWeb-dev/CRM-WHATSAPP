@@ -340,6 +340,7 @@ export type ContactWhereInput = {
   interactions?: Prisma.XOR<Prisma.ContactInteractionNullableScalarRelationFilter, Prisma.ContactInteractionWhereInput> | null
   conversations?: Prisma.ConversationListRelationFilter
   campaignSends?: Prisma.CampaignRecipientListRelationFilter
+  commercialFollowUps?: Prisma.CommercialFollowUpListRelationFilter
 }
 
 export type ContactOrderByWithRelationInput = {
@@ -367,6 +368,7 @@ export type ContactOrderByWithRelationInput = {
   interactions?: Prisma.ContactInteractionOrderByWithRelationInput
   conversations?: Prisma.ConversationOrderByRelationAggregateInput
   campaignSends?: Prisma.CampaignRecipientOrderByRelationAggregateInput
+  commercialFollowUps?: Prisma.CommercialFollowUpOrderByRelationAggregateInput
 }
 
 export type ContactWhereUniqueInput = Prisma.AtLeast<{
@@ -397,6 +399,7 @@ export type ContactWhereUniqueInput = Prisma.AtLeast<{
   interactions?: Prisma.XOR<Prisma.ContactInteractionNullableScalarRelationFilter, Prisma.ContactInteractionWhereInput> | null
   conversations?: Prisma.ConversationListRelationFilter
   campaignSends?: Prisma.CampaignRecipientListRelationFilter
+  commercialFollowUps?: Prisma.CommercialFollowUpListRelationFilter
 }, "id" | "handle">
 
 export type ContactOrderByWithAggregationInput = {
@@ -478,6 +481,7 @@ export type ContactCreateInput = {
   interactions?: Prisma.ContactInteractionCreateNestedOneWithoutContactInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutContactInput
   campaignSends?: Prisma.CampaignRecipientCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpCreateNestedManyWithoutContactInput
 }
 
 export type ContactUncheckedCreateInput = {
@@ -505,6 +509,7 @@ export type ContactUncheckedCreateInput = {
   interactions?: Prisma.ContactInteractionUncheckedCreateNestedOneWithoutContactInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContactInput
   campaignSends?: Prisma.CampaignRecipientUncheckedCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type ContactUpdateInput = {
@@ -532,6 +537,7 @@ export type ContactUpdateInput = {
   interactions?: Prisma.ContactInteractionUpdateOneWithoutContactNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutContactNestedInput
   campaignSends?: Prisma.CampaignRecipientUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateInput = {
@@ -559,6 +565,7 @@ export type ContactUncheckedUpdateInput = {
   interactions?: Prisma.ContactInteractionUncheckedUpdateOneWithoutContactNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContactNestedInput
   campaignSends?: Prisma.CampaignRecipientUncheckedUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type ContactCreateManyInput = {
@@ -788,6 +795,20 @@ export type ContactUpdateOneRequiredWithoutCampaignSendsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ContactUpdateToOneWithWhereWithoutCampaignSendsInput, Prisma.ContactUpdateWithoutCampaignSendsInput>, Prisma.ContactUncheckedUpdateWithoutCampaignSendsInput>
 }
 
+export type ContactCreateNestedOneWithoutCommercialFollowUpsInput = {
+  create?: Prisma.XOR<Prisma.ContactCreateWithoutCommercialFollowUpsInput, Prisma.ContactUncheckedCreateWithoutCommercialFollowUpsInput>
+  connectOrCreate?: Prisma.ContactCreateOrConnectWithoutCommercialFollowUpsInput
+  connect?: Prisma.ContactWhereUniqueInput
+}
+
+export type ContactUpdateOneRequiredWithoutCommercialFollowUpsNestedInput = {
+  create?: Prisma.XOR<Prisma.ContactCreateWithoutCommercialFollowUpsInput, Prisma.ContactUncheckedCreateWithoutCommercialFollowUpsInput>
+  connectOrCreate?: Prisma.ContactCreateOrConnectWithoutCommercialFollowUpsInput
+  upsert?: Prisma.ContactUpsertWithoutCommercialFollowUpsInput
+  connect?: Prisma.ContactWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ContactUpdateToOneWithWhereWithoutCommercialFollowUpsInput, Prisma.ContactUpdateWithoutCommercialFollowUpsInput>, Prisma.ContactUncheckedUpdateWithoutCommercialFollowUpsInput>
+}
+
 export type ContactCreateWithoutContactTagsInput = {
   id: string
   name: string
@@ -812,6 +833,7 @@ export type ContactCreateWithoutContactTagsInput = {
   interactions?: Prisma.ContactInteractionCreateNestedOneWithoutContactInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutContactInput
   campaignSends?: Prisma.CampaignRecipientCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpCreateNestedManyWithoutContactInput
 }
 
 export type ContactUncheckedCreateWithoutContactTagsInput = {
@@ -838,6 +860,7 @@ export type ContactUncheckedCreateWithoutContactTagsInput = {
   interactions?: Prisma.ContactInteractionUncheckedCreateNestedOneWithoutContactInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContactInput
   campaignSends?: Prisma.CampaignRecipientUncheckedCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type ContactCreateOrConnectWithoutContactTagsInput = {
@@ -880,6 +903,7 @@ export type ContactUpdateWithoutContactTagsInput = {
   interactions?: Prisma.ContactInteractionUpdateOneWithoutContactNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutContactNestedInput
   campaignSends?: Prisma.CampaignRecipientUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateWithoutContactTagsInput = {
@@ -906,6 +930,7 @@ export type ContactUncheckedUpdateWithoutContactTagsInput = {
   interactions?: Prisma.ContactInteractionUncheckedUpdateOneWithoutContactNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContactNestedInput
   campaignSends?: Prisma.CampaignRecipientUncheckedUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type ContactCreateWithoutInteractionsInput = {
@@ -932,6 +957,7 @@ export type ContactCreateWithoutInteractionsInput = {
   contactTags?: Prisma.ContactTagCreateNestedManyWithoutContactInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutContactInput
   campaignSends?: Prisma.CampaignRecipientCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpCreateNestedManyWithoutContactInput
 }
 
 export type ContactUncheckedCreateWithoutInteractionsInput = {
@@ -958,6 +984,7 @@ export type ContactUncheckedCreateWithoutInteractionsInput = {
   contactTags?: Prisma.ContactTagUncheckedCreateNestedManyWithoutContactInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContactInput
   campaignSends?: Prisma.CampaignRecipientUncheckedCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type ContactCreateOrConnectWithoutInteractionsInput = {
@@ -1000,6 +1027,7 @@ export type ContactUpdateWithoutInteractionsInput = {
   contactTags?: Prisma.ContactTagUpdateManyWithoutContactNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutContactNestedInput
   campaignSends?: Prisma.CampaignRecipientUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateWithoutInteractionsInput = {
@@ -1026,6 +1054,7 @@ export type ContactUncheckedUpdateWithoutInteractionsInput = {
   contactTags?: Prisma.ContactTagUncheckedUpdateManyWithoutContactNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContactNestedInput
   campaignSends?: Prisma.CampaignRecipientUncheckedUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type ContactCreateWithoutConversationsInput = {
@@ -1052,6 +1081,7 @@ export type ContactCreateWithoutConversationsInput = {
   contactTags?: Prisma.ContactTagCreateNestedManyWithoutContactInput
   interactions?: Prisma.ContactInteractionCreateNestedOneWithoutContactInput
   campaignSends?: Prisma.CampaignRecipientCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpCreateNestedManyWithoutContactInput
 }
 
 export type ContactUncheckedCreateWithoutConversationsInput = {
@@ -1078,6 +1108,7 @@ export type ContactUncheckedCreateWithoutConversationsInput = {
   contactTags?: Prisma.ContactTagUncheckedCreateNestedManyWithoutContactInput
   interactions?: Prisma.ContactInteractionUncheckedCreateNestedOneWithoutContactInput
   campaignSends?: Prisma.CampaignRecipientUncheckedCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type ContactCreateOrConnectWithoutConversationsInput = {
@@ -1120,6 +1151,7 @@ export type ContactUpdateWithoutConversationsInput = {
   contactTags?: Prisma.ContactTagUpdateManyWithoutContactNestedInput
   interactions?: Prisma.ContactInteractionUpdateOneWithoutContactNestedInput
   campaignSends?: Prisma.CampaignRecipientUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateWithoutConversationsInput = {
@@ -1146,6 +1178,7 @@ export type ContactUncheckedUpdateWithoutConversationsInput = {
   contactTags?: Prisma.ContactTagUncheckedUpdateManyWithoutContactNestedInput
   interactions?: Prisma.ContactInteractionUncheckedUpdateOneWithoutContactNestedInput
   campaignSends?: Prisma.CampaignRecipientUncheckedUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type ContactCreateWithoutCampaignSendsInput = {
@@ -1172,6 +1205,7 @@ export type ContactCreateWithoutCampaignSendsInput = {
   contactTags?: Prisma.ContactTagCreateNestedManyWithoutContactInput
   interactions?: Prisma.ContactInteractionCreateNestedOneWithoutContactInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpCreateNestedManyWithoutContactInput
 }
 
 export type ContactUncheckedCreateWithoutCampaignSendsInput = {
@@ -1198,6 +1232,7 @@ export type ContactUncheckedCreateWithoutCampaignSendsInput = {
   contactTags?: Prisma.ContactTagUncheckedCreateNestedManyWithoutContactInput
   interactions?: Prisma.ContactInteractionUncheckedCreateNestedOneWithoutContactInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContactInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type ContactCreateOrConnectWithoutCampaignSendsInput = {
@@ -1240,6 +1275,7 @@ export type ContactUpdateWithoutCampaignSendsInput = {
   contactTags?: Prisma.ContactTagUpdateManyWithoutContactNestedInput
   interactions?: Prisma.ContactInteractionUpdateOneWithoutContactNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUpdateManyWithoutContactNestedInput
 }
 
 export type ContactUncheckedUpdateWithoutCampaignSendsInput = {
@@ -1266,6 +1302,131 @@ export type ContactUncheckedUpdateWithoutCampaignSendsInput = {
   contactTags?: Prisma.ContactTagUncheckedUpdateManyWithoutContactNestedInput
   interactions?: Prisma.ContactInteractionUncheckedUpdateOneWithoutContactNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContactNestedInput
+  commercialFollowUps?: Prisma.CommercialFollowUpUncheckedUpdateManyWithoutContactNestedInput
+}
+
+export type ContactCreateWithoutCommercialFollowUpsInput = {
+  id: string
+  name: string
+  avatarUrl?: string
+  handle: string
+  phone?: string | null
+  email?: string | null
+  channel?: string
+  origin?: string | null
+  sentiment?: string
+  leadScore?: number
+  stage?: string
+  dealValue?: number
+  notes?: string
+  location?: string | null
+  company?: string | null
+  customFields?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  lastActive?: string
+  optedOut?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  contactTags?: Prisma.ContactTagCreateNestedManyWithoutContactInput
+  interactions?: Prisma.ContactInteractionCreateNestedOneWithoutContactInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutContactInput
+  campaignSends?: Prisma.CampaignRecipientCreateNestedManyWithoutContactInput
+}
+
+export type ContactUncheckedCreateWithoutCommercialFollowUpsInput = {
+  id: string
+  name: string
+  avatarUrl?: string
+  handle: string
+  phone?: string | null
+  email?: string | null
+  channel?: string
+  origin?: string | null
+  sentiment?: string
+  leadScore?: number
+  stage?: string
+  dealValue?: number
+  notes?: string
+  location?: string | null
+  company?: string | null
+  customFields?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  lastActive?: string
+  optedOut?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  contactTags?: Prisma.ContactTagUncheckedCreateNestedManyWithoutContactInput
+  interactions?: Prisma.ContactInteractionUncheckedCreateNestedOneWithoutContactInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContactInput
+  campaignSends?: Prisma.CampaignRecipientUncheckedCreateNestedManyWithoutContactInput
+}
+
+export type ContactCreateOrConnectWithoutCommercialFollowUpsInput = {
+  where: Prisma.ContactWhereUniqueInput
+  create: Prisma.XOR<Prisma.ContactCreateWithoutCommercialFollowUpsInput, Prisma.ContactUncheckedCreateWithoutCommercialFollowUpsInput>
+}
+
+export type ContactUpsertWithoutCommercialFollowUpsInput = {
+  update: Prisma.XOR<Prisma.ContactUpdateWithoutCommercialFollowUpsInput, Prisma.ContactUncheckedUpdateWithoutCommercialFollowUpsInput>
+  create: Prisma.XOR<Prisma.ContactCreateWithoutCommercialFollowUpsInput, Prisma.ContactUncheckedCreateWithoutCommercialFollowUpsInput>
+  where?: Prisma.ContactWhereInput
+}
+
+export type ContactUpdateToOneWithWhereWithoutCommercialFollowUpsInput = {
+  where?: Prisma.ContactWhereInput
+  data: Prisma.XOR<Prisma.ContactUpdateWithoutCommercialFollowUpsInput, Prisma.ContactUncheckedUpdateWithoutCommercialFollowUpsInput>
+}
+
+export type ContactUpdateWithoutCommercialFollowUpsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  handle?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.StringFieldUpdateOperationsInput | string
+  origin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sentiment?: Prisma.StringFieldUpdateOperationsInput | string
+  leadScore?: Prisma.IntFieldUpdateOperationsInput | number
+  stage?: Prisma.StringFieldUpdateOperationsInput | string
+  dealValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  notes?: Prisma.StringFieldUpdateOperationsInput | string
+  location?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  company?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customFields?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  lastActive?: Prisma.StringFieldUpdateOperationsInput | string
+  optedOut?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  contactTags?: Prisma.ContactTagUpdateManyWithoutContactNestedInput
+  interactions?: Prisma.ContactInteractionUpdateOneWithoutContactNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutContactNestedInput
+  campaignSends?: Prisma.CampaignRecipientUpdateManyWithoutContactNestedInput
+}
+
+export type ContactUncheckedUpdateWithoutCommercialFollowUpsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  handle?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.StringFieldUpdateOperationsInput | string
+  origin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sentiment?: Prisma.StringFieldUpdateOperationsInput | string
+  leadScore?: Prisma.IntFieldUpdateOperationsInput | number
+  stage?: Prisma.StringFieldUpdateOperationsInput | string
+  dealValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  notes?: Prisma.StringFieldUpdateOperationsInput | string
+  location?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  company?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customFields?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  lastActive?: Prisma.StringFieldUpdateOperationsInput | string
+  optedOut?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  contactTags?: Prisma.ContactTagUncheckedUpdateManyWithoutContactNestedInput
+  interactions?: Prisma.ContactInteractionUncheckedUpdateOneWithoutContactNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContactNestedInput
+  campaignSends?: Prisma.CampaignRecipientUncheckedUpdateManyWithoutContactNestedInput
 }
 
 
@@ -1277,12 +1438,14 @@ export type ContactCountOutputType = {
   contactTags: number
   conversations: number
   campaignSends: number
+  commercialFollowUps: number
 }
 
 export type ContactCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   contactTags?: boolean | ContactCountOutputTypeCountContactTagsArgs
   conversations?: boolean | ContactCountOutputTypeCountConversationsArgs
   campaignSends?: boolean | ContactCountOutputTypeCountCampaignSendsArgs
+  commercialFollowUps?: boolean | ContactCountOutputTypeCountCommercialFollowUpsArgs
 }
 
 /**
@@ -1316,6 +1479,13 @@ export type ContactCountOutputTypeCountCampaignSendsArgs<ExtArgs extends runtime
   where?: Prisma.CampaignRecipientWhereInput
 }
 
+/**
+ * ContactCountOutputType without action
+ */
+export type ContactCountOutputTypeCountCommercialFollowUpsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CommercialFollowUpWhereInput
+}
+
 
 export type ContactSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1342,6 +1512,7 @@ export type ContactSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   interactions?: boolean | Prisma.Contact$interactionsArgs<ExtArgs>
   conversations?: boolean | Prisma.Contact$conversationsArgs<ExtArgs>
   campaignSends?: boolean | Prisma.Contact$campaignSendsArgs<ExtArgs>
+  commercialFollowUps?: boolean | Prisma.Contact$commercialFollowUpsArgs<ExtArgs>
   _count?: boolean | Prisma.ContactCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["contact"]>
 
@@ -1420,6 +1591,7 @@ export type ContactInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   interactions?: boolean | Prisma.Contact$interactionsArgs<ExtArgs>
   conversations?: boolean | Prisma.Contact$conversationsArgs<ExtArgs>
   campaignSends?: boolean | Prisma.Contact$campaignSendsArgs<ExtArgs>
+  commercialFollowUps?: boolean | Prisma.Contact$commercialFollowUpsArgs<ExtArgs>
   _count?: boolean | Prisma.ContactCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ContactIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1432,6 +1604,7 @@ export type $ContactPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     interactions: Prisma.$ContactInteractionPayload<ExtArgs> | null
     conversations: Prisma.$ConversationPayload<ExtArgs>[]
     campaignSends: Prisma.$CampaignRecipientPayload<ExtArgs>[]
+    commercialFollowUps: Prisma.$CommercialFollowUpPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1852,6 +2025,7 @@ export interface Prisma__ContactClient<T, Null = never, ExtArgs extends runtime.
   interactions<T extends Prisma.Contact$interactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Contact$interactionsArgs<ExtArgs>>): Prisma.Prisma__ContactInteractionClient<runtime.Types.Result.GetResult<Prisma.$ContactInteractionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   conversations<T extends Prisma.Contact$conversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Contact$conversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   campaignSends<T extends Prisma.Contact$campaignSendsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Contact$campaignSendsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CampaignRecipientPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  commercialFollowUps<T extends Prisma.Contact$commercialFollowUpsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Contact$commercialFollowUpsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommercialFollowUpPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2382,6 +2556,30 @@ export type Contact$campaignSendsArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.CampaignRecipientScalarFieldEnum | Prisma.CampaignRecipientScalarFieldEnum[]
+}
+
+/**
+ * Contact.commercialFollowUps
+ */
+export type Contact$commercialFollowUpsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CommercialFollowUp
+   */
+  select?: Prisma.CommercialFollowUpSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CommercialFollowUp
+   */
+  omit?: Prisma.CommercialFollowUpOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CommercialFollowUpInclude<ExtArgs> | null
+  where?: Prisma.CommercialFollowUpWhereInput
+  orderBy?: Prisma.CommercialFollowUpOrderByWithRelationInput | Prisma.CommercialFollowUpOrderByWithRelationInput[]
+  cursor?: Prisma.CommercialFollowUpWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CommercialFollowUpScalarFieldEnum | Prisma.CommercialFollowUpScalarFieldEnum[]
 }
 
 /**
