@@ -7,7 +7,7 @@ import {
   MessageSquare, Send, Sparkles, Phone, Mail, Tag, DollarSign,
   TrendingUp, CheckCircle, Clock,
   CheckCheck, Image as ImageIcon, Paperclip, ChevronRight, ChevronLeft, ChevronDown, FileText, RefreshCw, Zap,
-  Chrome, Calendar, AudioLines, Star, ExternalLink, SlidersHorizontal, Edit3,
+  Chrome, Calendar, AudioLines, Star, ExternalLink, SlidersHorizontal,
   FolderOpen, Plus, Smile, X, Instagram, Flame, AlertTriangle,
   Globe, Target, ArrowRight, Lightbulb, Headset, Rocket, Briefcase,
   Trash,
@@ -1259,6 +1259,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
                       <span className="flex items-center gap-1">{msg.senderName ? msg.senderName : isAgent ? <><Headset className="w-2.5 h-2.5" /> Asesor XIO</> : contact.name}</span>
                       <span>·</span>
                       <span>{msg.timestamp}</span>
+                      {msg.status === 'pending' && <span>Pendiente de confirmación</span>}
                       {msg.aiGenerated && (
                         <span className="px-1.5 py-0.2 bg-emerald-200 text-emerald-900 font-extrabold rounded-md shadow-2xs flex items-center gap-1">
                           <Sparkles className="w-2.5 h-2.5" /> Bot IA
@@ -1483,30 +1484,11 @@ export const InboxView: React.FC<InboxViewProps> = ({
                   ref={quickRepliesScrollRef}
                   className="flex flex-wrap items-center gap-1.5 text-xs pb-1"
                 >
-                  <div className="flex items-center gap-1.5 shrink-0 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
-                    <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1">
-                      <Zap className="w-3 h-3" />
-                      <span>Respuestas Rápidas</span>
-                      <span className="px-1.5 py-0.2 bg-emerald-600 text-white rounded-full text-[9px] font-mono font-bold">
-                        {quickReplies.length}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsQuickRepliesModalOpen(true)}
-                      title="Configurar y crear plantillas ilimitadas"
-                      aria-label="Configurar y crear plantillas ilimitadas"
-                      className="p-1 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
                   <button
                     type="button"
                     onClick={() => setIsQuickRepliesModalOpen(true)}
-                    className="px-3 py-1 bg-emerald-50 dark:bg-emerald-900/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 rounded-xl text-[11px] font-extrabold shrink-0 flex items-center gap-1 cursor-pointer transition-all shadow-2xs hover:scale-105"
-                    title="Crear una nueva plantilla de WhatsApp"
+                    className="px-3 py-1 rounded-xl text-[11px] font-extrabold shrink-0 flex items-center gap-1 cursor-pointer transition-colors shadow-2xs border border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800 dark:border-emerald-400 dark:bg-emerald-400 dark:text-slate-950 dark:hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400"
+                    title="Crear y gestionar plantillas de WhatsApp"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Plantilla</span>
