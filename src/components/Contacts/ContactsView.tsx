@@ -8,7 +8,11 @@ import {
   XCircleIcon
 } from 'lucide-react';
 import { ChevronDown } from 'lucide-react';
-import { Pencil, GripVertical } from 'lucide-react';
+import {
+  Pencil,
+  GripVertical,
+  CalendarPlus
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -50,6 +54,7 @@ const getAvatarColor = (name?: string | null): string => {
 };
 
 interface ContactsViewProps {
+  onScheduleFollowUp: (contactId: string) => void;
   canDeleteContacts: boolean;
   contacts: Contact[];
   onUpdateStage: (contactId: string, stage: PipelineStage) => void;
@@ -126,6 +131,7 @@ const INTERACTIONS: {
 // (dentro de cada acordeon de etapa) como la vista Tabla movil, para no duplicar
 // el markup ni la logica de acciones.
 const MobileContactCard: React.FC<{
+  onScheduleFollowUp: ContactsViewProps['onScheduleFollowUp'];
   canDeleteContacts: boolean;
   contact: Contact;
   followUpBadge?: React.ReactNode;
@@ -151,7 +157,7 @@ const MobileContactCard: React.FC<{
   }>>;
   conversations: Conversation[];
 
-}> = ({ canDeleteContacts, contact, followUpBadge, onUpdateStage, onToggleInteraction, onSelectConversationByContactId, onDeleteContact, handleSummarizeConversation, isSummaryLoading, summaryWait, summaryData, setSummaryData, conversations, onEditPrice }) => {
+}> = ({ onScheduleFollowUp, canDeleteContacts, contact, followUpBadge, onUpdateStage, onToggleInteraction, onSelectConversationByContactId, onDeleteContact, handleSummarizeConversation, isSummaryLoading, summaryWait, summaryData, setSummaryData, conversations, onEditPrice }) => {
 
   const [showDetails, setShowDetails] = useState(false);
   const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
@@ -260,6 +266,24 @@ const MobileContactCard: React.FC<{
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
       </select>
+
+<button
+  type="button"
+  onClick={(e) => {
+    e.stopPropagation();
+    onScheduleFollowUp(contact.id);
+  }}
+  className="w-full flex items-center justify-center gap-2
+    rounded-xl px-3 py-2 text-xs font-bold
+    bg-blue-50 text-blue-700
+    border border-blue-200 hover:bg-blue-100
+    dark:bg-blue-900/30 dark:text-blue-300
+    dark:border-blue-800 dark:hover:bg-blue-900/50
+    transition-colors cursor-pointer"
+>
+  <CalendarPlus className="w-4 h-4" />
+  Programar seguimiento
+</button>
 
       {/* Acciones principales */}
       <div className="flex items-center gap-2">
@@ -390,6 +414,7 @@ const MobileContactCard: React.FC<{
 };
 
 export const ContactsView: React.FC<ContactsViewProps> = ({
+  onScheduleFollowUp,
   canDeleteContacts,
   contacts,
   onUpdateStage,
@@ -1587,6 +1612,26 @@ const isNewContactFormValid = trimmedName.length > 0;
                                 <WhatsAppIcon className="w-18px h-18px" /><span>WhatsApp</span><ArrowRight className="w-18px h-18px" />
                               </button>
 
+<button
+  type="button"
+  onClick={(e) => {
+    e.stopPropagation();
+    onScheduleFollowUp(contact.id);
+  }}
+  title="Programar seguimiento comercial"
+  aria-label={`Programar seguimiento de ${contact.name}`}
+  className="flex items-center gap-1 rounded-lg
+    px-2 py-1 text-[11px] font-bold
+    bg-blue-50 text-blue-700
+    hover:bg-blue-100
+    dark:bg-blue-900/30 dark:text-blue-300
+    dark:hover:bg-blue-900/50
+    transition-colors cursor-pointer"
+>
+  <CalendarPlus className="w-4 h-4" />
+  Seguimiento
+</button>
+
 
                             </div>
                           </div>
@@ -1644,6 +1689,7 @@ const isNewContactFormValid = trimmedName.length > 0;
                         ) : (
                           stageContacts.map(contact => (
                             <MobileContactCard
+                            onScheduleFollowUp={onScheduleFollowUp}
                               key={contact.id}
                               canDeleteContacts={canDeleteContacts}
                               contact={contact}

@@ -280,6 +280,40 @@ export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
 }
 
+export type EnumCommercialFollowUpPriorityFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommercialFollowUpPriority | Prisma.EnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  in?: $Enums.CommercialFollowUpPriority[] | Prisma.ListEnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommercialFollowUpPriority[] | Prisma.ListEnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommercialFollowUpPriorityFilter<$PrismaModel> | $Enums.CommercialFollowUpPriority
+}
+
+export type EnumCommercialFollowUpStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommercialFollowUpStatus | Prisma.EnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CommercialFollowUpStatus[] | Prisma.ListEnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommercialFollowUpStatus[] | Prisma.ListEnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommercialFollowUpStatusFilter<$PrismaModel> | $Enums.CommercialFollowUpStatus
+}
+
+export type EnumCommercialFollowUpPriorityWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommercialFollowUpPriority | Prisma.EnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  in?: $Enums.CommercialFollowUpPriority[] | Prisma.ListEnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommercialFollowUpPriority[] | Prisma.ListEnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommercialFollowUpPriorityWithAggregatesFilter<$PrismaModel> | $Enums.CommercialFollowUpPriority
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommercialFollowUpPriorityFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommercialFollowUpPriorityFilter<$PrismaModel>
+}
+
+export type EnumCommercialFollowUpStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommercialFollowUpStatus | Prisma.EnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CommercialFollowUpStatus[] | Prisma.ListEnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommercialFollowUpStatus[] | Prisma.ListEnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommercialFollowUpStatusWithAggregatesFilter<$PrismaModel> | $Enums.CommercialFollowUpStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommercialFollowUpStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommercialFollowUpStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -519,6 +553,40 @@ export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
   _max?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumCommercialFollowUpPriorityFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommercialFollowUpPriority | Prisma.EnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  in?: $Enums.CommercialFollowUpPriority[] | Prisma.ListEnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommercialFollowUpPriority[] | Prisma.ListEnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommercialFollowUpPriorityFilter<$PrismaModel> | $Enums.CommercialFollowUpPriority
+}
+
+export type NestedEnumCommercialFollowUpStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommercialFollowUpStatus | Prisma.EnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CommercialFollowUpStatus[] | Prisma.ListEnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommercialFollowUpStatus[] | Prisma.ListEnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommercialFollowUpStatusFilter<$PrismaModel> | $Enums.CommercialFollowUpStatus
+}
+
+export type NestedEnumCommercialFollowUpPriorityWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommercialFollowUpPriority | Prisma.EnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  in?: $Enums.CommercialFollowUpPriority[] | Prisma.ListEnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommercialFollowUpPriority[] | Prisma.ListEnumCommercialFollowUpPriorityFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommercialFollowUpPriorityWithAggregatesFilter<$PrismaModel> | $Enums.CommercialFollowUpPriority
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommercialFollowUpPriorityFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommercialFollowUpPriorityFilter<$PrismaModel>
+}
+
+export type NestedEnumCommercialFollowUpStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommercialFollowUpStatus | Prisma.EnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CommercialFollowUpStatus[] | Prisma.ListEnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommercialFollowUpStatus[] | Prisma.ListEnumCommercialFollowUpStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommercialFollowUpStatusWithAggregatesFilter<$PrismaModel> | $Enums.CommercialFollowUpStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommercialFollowUpStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommercialFollowUpStatusFilter<$PrismaModel>
 }
 
 

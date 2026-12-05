@@ -70,7 +70,9 @@ export const ModelName = {
   QuickReplyCategory: 'QuickReplyCategory',
   QuickReply: 'QuickReply',
   PresetImage: 'PresetImage',
-  WebhookConfig: 'WebhookConfig'
+  WebhookConfig: 'WebhookConfig',
+  CommercialFollowUp: 'CommercialFollowUp',
+  CommercialResponsible: 'CommercialResponsible'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -355,6 +357,38 @@ export const WebhookConfigScalarFieldEnum = {
 } as const
 
 export type WebhookConfigScalarFieldEnum = (typeof WebhookConfigScalarFieldEnum)[keyof typeof WebhookConfigScalarFieldEnum]
+
+
+export const CommercialFollowUpScalarFieldEnum = {
+  id: 'id',
+  contactId: 'contactId',
+  createdById: 'createdById',
+  assignedToId: 'assignedToId',
+  responsibleId: 'responsibleId',
+  title: 'title',
+  description: 'description',
+  dueAt: 'dueAt',
+  priority: 'priority',
+  status: 'status',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CommercialFollowUpScalarFieldEnum = (typeof CommercialFollowUpScalarFieldEnum)[keyof typeof CommercialFollowUpScalarFieldEnum]
+
+
+export const CommercialResponsibleScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  normalizedName: 'normalizedName',
+  role: 'role',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CommercialResponsibleScalarFieldEnum = (typeof CommercialResponsibleScalarFieldEnum)[keyof typeof CommercialResponsibleScalarFieldEnum]
 
 
 export const SortOrder = {

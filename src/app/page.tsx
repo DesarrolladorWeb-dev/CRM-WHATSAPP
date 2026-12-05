@@ -42,6 +42,7 @@ import { Header } from '@/components/Header';
 import { Sidebar } from '@/components/Sidebar';
 import { InboxView } from '@/components/Inbox/InboxView';
 import { ContactsView } from '@/components/Contacts/ContactsView';
+import { CommercialView } from '@/components/Commercial/CommercialView';
 import { SegmentsView } from '@/components/Segments/SegmentsView';
 import { CampaignsView } from '@/components/Campaigns/CampaignsView';
 import { AutomationView } from '@/components/Automation/AutomationView';
@@ -153,6 +154,9 @@ export default function HomePage() {
   }, [whatsappError]);
 
   const cambiarTab = (tab: string) => {
+    if (tab !== 'commercial') {
+  setCommercialContactId(undefined);
+}
     setActiveTab(tab);
     const url = new URL(window.location.href);
     url.searchParams.set('tab', tab);
@@ -162,6 +166,8 @@ export default function HomePage() {
 
   // Core CRM Datasets State
   const [contacts, setContacts] = useState<Contact[]>(INITIAL_CONTACTS);
+  const [commercialContactId, setCommercialContactId] =
+  useState<string | undefined>(undefined);
   const [conversations, setConversations] = useState<Conversation[]>(INITIAL_CONVERSATIONS);
   const [messagesMap, setMessagesMap] = useState<Record<string, Message[]>>(INITIAL_MESSAGES);
   const [activeConversationId, setActiveConversationId] = useState<string>(() => searchParams.get('id') || '');
@@ -2033,7 +2039,12 @@ export default function HomePage() {
       /* El badge ya esta a cero en pantalla; se recuperara al recargar. */
     });
   };
-
+const handleScheduleCommercialFollowUp = (
+  contactId: string
+) => {
+  setCommercialContactId(contactId);
+  cambiarTab('commercial');
+};
   // Select Conversation by Contact ID
   const handleSelectConversationByContactId = (contactId: string) => {
     const conv = conversations.find(c => c.contactId === contactId);
@@ -2230,6 +2241,7 @@ export default function HomePage() {
 
           {activeTab === 'contacts' && (
             <ContactsView
+              onScheduleFollowUp={handleScheduleCommercialFollowUp}
               canDeleteContacts={canDeleteContacts}
               contacts={contacts}
               onDeleteContact={handleDeleteContact}
@@ -2244,7 +2256,18 @@ export default function HomePage() {
               onUpdateDealValue={handleUpdateDealValue}
             />
           )}
-
+{activeTab === 'commercial' && (
+  <CommercialView
+  initialContactId={commercialContactId}
+    contacts={contacts}
+    onSelectConversationByContactId={
+      handleSelectConversationByContactId
+    }
+    conversationContactIds={
+      conversations.map((conversation) => conversation.contactId)
+    }
+  />
+)}
           {activeTab === 'segments' && (
             <SegmentsView
               segments={segments}

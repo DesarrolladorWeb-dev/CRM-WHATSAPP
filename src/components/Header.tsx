@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { BriefcaseBusiness } from 'lucide-react';
 import {
   Bell, Search, Menu, X, Moon, Sun,
   MessageCircle, LayoutGrid, Target, Megaphone, Zap, TrendingUp, Plug, Rocket,
@@ -103,7 +104,13 @@ export const Header: React.FC<HeaderProps> = ({
           title: 'CRM Kanban de Ventas & Funnel',
           subtitle: 'Pipeline interactivo y seguimiento de prospectos en tiempo real'
         };
-      case 'segments':
+      case 'commercial':
+  return {
+    icon: BriefcaseBusiness,
+    title: 'Centro de Gestión Comercial',
+    subtitle: 'Agenda, oportunidades y seguimiento de clientes'
+  };
+        case 'segments':
         return {
           icon: Target,
           title: 'Segmentos & Audiencias IA',
