@@ -67,10 +67,17 @@ jobs:
           echo "deb [signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg] https://repo.mongodb.org/apt/ubuntu ${CODENAME}/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list > /dev/null
           sudo apt-get update
           sudo apt-get install -y postgresql-client-17 mongodb-database-tools
-          npm install -g mongosh
+
+          # Binario oficial autocontenido de mongosh
+          curl -fsSL https://downloads.mongodb.com/compass/mongosh-2.3.8-linux-x64.tgz -o /tmp/mongosh.tgz
+          tar -xzf /tmp/mongosh.tgz -C /tmp
+          sudo install -m 0755 /tmp/mongosh-2.3.8-linux-x64/bin/mongosh /usr/local/bin/mongosh
+          rm -rf /tmp/mongosh.tgz /tmp/mongosh-2.3.8-linux-x64
+
           pg_restore --version
           mongorestore --version
           mongosh --version
+
 
       - name: Obtener el backup mas reciente (S3 o ultimo artefacto de GitHub Actions)
         env:
