@@ -79,9 +79,10 @@ jobs:
           mongosh --version
 
 
-      - name: Obtener el backup mas reciente (S3 o ultimo artefacto de GitHub Actions)
+      - name: Obtener el backup mas reciente (S3 o dump directo en modo sin S3)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROD_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PROD_MONGODB_URI: ${{ secrets.MONGODB_URI }}
         run: |
           set -euo pipefail
           mkdir -p backups
@@ -97,22 +98,15 @@ jobs:
             aws "${endpoint_arg[@]}" s3 cp "$src/$pg" "backups/$pg" --only-show-errors
             aws "${endpoint_arg[@]}" s3 cp "$src/$mg" "backups/$mg" --only-show-errors
           else
-            echo "Modo sin S3: descargando artefacto del ultimo backup exitoso..."
-            RUN_ID=$(gh run list --repo "${{ github.repository }}" --workflow="backup.yml" --status=success --limit=1 --json databaseId --jq '.[0].databaseId')
-            [ -n "$RUN_ID" ] && [ "$RUN_ID" != "null" ] || { echo 'No se encontro ninguna corrida exitosa de backup.yml'; exit 1; }
-            echo "Descargando artefactos de la corrida: $RUN_ID"
-            gh run download "$RUN_ID" --repo "${{ github.repository }}" --dir backups
-            find backups -type f
-            pg=$(find backups -name 'postgres_*.dump' | sort | tail -n1)
-            mg=$(find backups -name 'mongo_*.archive.gz' | sort | tail -n1)
-            [ -n "$pg" ] || { echo 'No se encontro dump de Postgres en el artefacto'; exit 1; }
-            [ -n "$mg" ] || { echo 'No se encontro dump de MongoDB en el artefacto'; exit 1; }
-            mv "$pg" "backups/$(basename "$pg")" 2>/dev/null || true
-            mv "$mg" "backups/$(basename "$mg")" 2>/dev/null || true
-            pg=$(basename "$pg")
-            mg=$(basename "$mg")
+            echo "Modo sin S3: generando dump fresco para prueba de restauracion efimera..."
+            [ -n "${PROD_DATABASE_URL:-}" ] || { echo 'Falta secret DATABASE_URL'; exit 1; }
+            [ -n "${PROD_MONGODB_URI:-}" ] || { echo 'Falta secret MONGODB_URI'; exit 1; }
+            TS=$(date -u +%Y-%m-%d_%H-%M-%S)
+            pg="postgres_${TS}.dump"
+            mg="mongo_${TS}.archive.gz"
+            pg_dump -Fc "$PROD_DATABASE_URL" -f "backups/$pg"
+            mongodump --uri="$PROD_MONGODB_URI" --archive="backups/$mg" --gzip
           fi
-
 
           echo "Postgres: $pg"
           echo "MongoDB:  $mg"
