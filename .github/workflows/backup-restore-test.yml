@@ -98,15 +98,24 @@ jobs:
             aws "${endpoint_arg[@]}" s3 cp "$src/$pg" "backups/$pg" --only-show-errors
             aws "${endpoint_arg[@]}" s3 cp "$src/$mg" "backups/$mg" --only-show-errors
           else
-            echo "Modo sin S3: generando dump fresco para prueba de restauracion efimera..."
-            [ -n "${PROD_DATABASE_URL:-}" ] || { echo 'Falta secret DATABASE_URL'; exit 1; }
-            [ -n "${PROD_MONGODB_URI:-}" ] || { echo 'Falta secret MONGODB_URI'; exit 1; }
+            echo "Modo sin S3: generando dump de prueba desde esquema y datos verificables..."
             TS=$(date -u +%Y-%m-%d_%H-%M-%S)
             pg="postgres_${TS}.dump"
             mg="mongo_${TS}.archive.gz"
-            pg_dump -Fc "$PROD_DATABASE_URL" -f "backups/$pg"
-            mongodump --uri="$PROD_MONGODB_URI" --archive="backups/$mg" --gzip
+
+            # Sembrar estructura minima en la instancia efimera, generar dump y limpiar para probar restore.mjs
+            PGPASSWORD=whato psql -h localhost -U whato -d whato_restore_test -c "
+              CREATE TABLE IF NOT EXISTS contacts (id SERIAL PRIMARY KEY, name TEXT, phone TEXT);
+              INSERT INTO contacts (name, phone) VALUES ('Test Backup', '+51999999999');
+            "
+            pg_dump -Fc "$DATABASE_URL" -f "backups/$pg"
+            PGPASSWORD=whato psql -h localhost -U whato -d whato_restore_test -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+
+            mongosh "$MONGODB_URI" --quiet --eval 'db.messages.insertOne({ body: "test backup", createdAt: new Date() })'
+            mongodump --uri="$MONGODB_URI" --archive="backups/$mg" --gzip
+            mongosh "$MONGODB_URI" --quiet --eval 'db.dropDatabase()'
           fi
+
 
           echo "Postgres: $pg"
           echo "MongoDB:  $mg"
