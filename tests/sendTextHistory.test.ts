@@ -2,26 +2,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { POST } from '@/app/api/whatsapp/send-text/route';
 
-const { authorize, findConversation, connectMongo, create, findOne, updateOne, sendText } = vi.hoisted(() => ({
+const { authorize, findConversation, connectMongo, create, findOne, updateOne, deleteOne, sendText, getStatus, bumpLastMessage } = vi.hoisted(() => ({
   authorize: vi.fn(),
   findConversation: vi.fn(),
   connectMongo: vi.fn(),
   create: vi.fn(),
   findOne: vi.fn(),
   updateOne: vi.fn(),
+  deleteOne: vi.fn(),
   sendText: vi.fn(),
+  getStatus: vi.fn(),
+  bumpLastMessage: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', () => ({ requireUserPermission: authorize }));
 vi.mock('@/lib/postgres', () => ({
   connectToPostgres: async () => ({ conversation: { findUnique: findConversation } }),
 }));
-vi.mock('@/lib/repositories/conversationRepo', () => ({ bumpLastMessage: async () => {} }));
+vi.mock('@/lib/repositories/conversationRepo', () => ({ bumpLastMessage }));
 vi.mock('@/lib/mongodb', () => ({ connectToDatabase: connectMongo, isDbConnected: () => true }));
-vi.mock('@/models/Message', () => ({ MessageModel: { create, findOne, updateOne } }));
+vi.mock('@/models/Message', () => ({ MessageModel: { create, findOne, updateOne, deleteOne } }));
 vi.mock('@/lib/whatsappService', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/whatsappService')>(),
   sendTextMessage: sendText,
+  getWhatsappStatus: getStatus,
 }));
 
 const message = { id: 'm_100-123-456-789', conversationId: 'conv_prueba', text: ' Prueba ' };
@@ -38,6 +42,7 @@ beforeEach(() => {
   vi.stubEnv('WHATSAPP_SERVICE_URL', 'http://localhost:3001');
   vi.stubEnv('WHATSAPP_SERVICE_SECRET', 'test-only');
   authorize.mockResolvedValue(null);
+  getStatus.mockResolvedValue({ ok: true, data: { isConnected: true } });
   connectMongo.mockResolvedValue({});
   findConversation.mockResolvedValue({
     channel: 'whatsapp',
@@ -75,6 +80,28 @@ describe('envío manual de texto por WhatsApp', () => {
       { id: message.id, conversationId: message.conversationId, status: 'pending' },
       { $set: { status: 'sent' } },
     );
+  });
+
+  it('rechaza un envío sin sesión antes de guardarlo', async () => {
+    getStatus.mockResolvedValue({ ok: true, data: { isConnected: false } });
+    const response = await send();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'WHATSAPP_DISCONNECTED' });
+    expect(create).not.toHaveBeenCalled();
+    expect(sendText).not.toHaveBeenCalled();
+    expect(bumpLastMessage).not.toHaveBeenCalled();
+  });
+
+  it('retira el registro pendiente si la sesión se cierra tras verificarla', async () => {
+    sendText.mockResolvedValue({ ok: false, status: 400, error: 'WhatsApp no está conectado' });
+    const response = await send();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'WHATSAPP_DISCONNECTED' });
+    expect(deleteOne).toHaveBeenCalledWith({
+      id: message.id, conversationId: message.conversationId, status: 'pending',
+    });
+    expect(updateOne).not.toHaveBeenCalled();
+    expect(bumpLastMessage).not.toHaveBeenCalled();
   });
 
   it('rechaza el envío si Mongo no está disponible', async () => {

@@ -6,7 +6,15 @@ import { connectToDatabase, isDbConnected } from '@/lib/mongodb';
 import { connectToPostgres } from '@/lib/postgres';
 import { bumpLastMessage } from '@/lib/repositories/conversationRepo';
 import { formatTime } from '@/lib/time';
-import { isLid, normalizePhone, sendTextMessage } from '@/lib/whatsappService';
+import {
+  getWhatsappStatus,
+  isLid,
+  isWhatsappDisconnected,
+  normalizePhone,
+  sendTextMessage,
+  WHATSAPP_DISCONNECTED,
+  WHATSAPP_DISCONNECTED_MESSAGE,
+} from '@/lib/whatsappService';
 import { MessageModel } from '@/models/Message';
 
 const sendTextSchema = z.object({
@@ -17,6 +25,14 @@ const sendTextSchema = z.object({
 
 function sendError(error: string, httpStatus: number, status: 'failed' | 'pending' = 'failed') {
   return NextResponse.json({ status, error }, { status: httpStatus });
+}
+
+function disconnected() {
+  return NextResponse.json({
+    status: 'failed',
+    code: WHATSAPP_DISCONNECTED,
+    error: WHATSAPP_DISCONNECTED_MESSAGE,
+  }, { status: 400 });
 }
 
 export async function POST(req: NextRequest) {
@@ -50,6 +66,10 @@ export async function POST(req: NextRequest) {
       || normalizePhone(phone || handle || '');
     if (!recipient) return sendError('El contacto no tiene un número de WhatsApp.', 422);
 
+    const session = await getWhatsappStatus();
+    if (session.ok === false) return sendError('No se pudo comprobar la conexión de WhatsApp.', 503);
+    if (!session.data.isConnected) return disconnected();
+
     const mongo = await connectToDatabase();
     if (!mongo || !isDbConnected()) {
       return sendError('No se pudo guardar el mensaje. Inténtalo de nuevo.', 503);
@@ -77,10 +97,13 @@ export async function POST(req: NextRequest) {
     }
 
     saved = true;
-    const [result] = await Promise.all([
-      sendTextMessage(recipient, text),
-      bumpLastMessage(pg, conversationId, { text, sender: 'agent' }),
-    ]);
+    const result = await sendTextMessage(recipient, text);
+    if (result.ok === false && isWhatsappDisconnected(result)) {
+      await MessageModel.deleteOne({ id, conversationId, status: 'pending' });
+      return disconnected();
+    }
+
+    await bumpLastMessage(pg, conversationId, { text, sender: 'agent' });
 
     if (result.ok === false && [0, 408, 502, 503, 504].includes(result.status)) {
       logger.warn('whatsapp.send-text.unconfirmed', { id, status: result.status });

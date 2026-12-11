@@ -8,7 +8,16 @@ import { connectToDatabase, isDbConnected } from '@/lib/mongodb';
 import { connectToPostgres } from '@/lib/postgres';
 import { bumpLastMessage } from '@/lib/repositories/conversationRepo';
 import { formatTime } from '@/lib/time';
-import { isLid, normalizePhone, sendMediaMessage, sendTextMessage } from '@/lib/whatsappService';
+import {
+  getWhatsappStatus,
+  isLid,
+  isWhatsappDisconnected,
+  normalizePhone,
+  sendMediaMessage,
+  sendTextMessage,
+  WHATSAPP_DISCONNECTED,
+  WHATSAPP_DISCONNECTED_MESSAGE,
+} from '@/lib/whatsappService';
 import { MessageModel } from '@/models/Message';
 import type { Message } from '@/types';
 
@@ -28,6 +37,16 @@ const schema = z.object({
 
 function sendError(error: string, status: number, imageStatus: Message['status'] = 'failed', textStatus?: Message['status']) {
   return NextResponse.json({ error, imageStatus, textStatus }, { status });
+}
+
+function disconnected(imageStatus: Message['status'], textStatus?: Message['status'], mediaUrl?: string) {
+  return NextResponse.json({
+    code: WHATSAPP_DISCONNECTED,
+    error: WHATSAPP_DISCONNECTED_MESSAGE,
+    imageStatus,
+    textStatus,
+    mediaUrl,
+  }, { status: 400 });
 }
 
 function failureStatus(httpStatus: number) {
@@ -75,6 +94,10 @@ export async function POST(req: NextRequest) {
     const recipient = [handle, phone].find(value => isLid(value || '')) || normalizePhone(phone || handle || '');
     if (!recipient) return sendError('El contacto no tiene un número de WhatsApp.', 422);
 
+    const session = await getWhatsappStatus();
+    if (session.ok === false) return sendError('No se pudo comprobar la conexión de WhatsApp.', 503, imageStatus, textStatus);
+    if (!session.data.isConnected) return disconnected(imageStatus, textStatus);
+
     const mongo = await connectToDatabase();
     if (!mongo || !isDbConnected()) return sendError(`No se pudo guardar ${content}.`, 503, imageStatus, textStatus);
 
@@ -106,14 +129,17 @@ export async function POST(req: NextRequest) {
     imageMessage.media = { mimetype: storedImage?.mimetype || mimetype || 'application/octet-stream',
       data: '', size: storedImage?.size, filename };
 
-    try {
-      await MessageModel.insertMany(pendingMessages, { ordered: true });
-    } catch (error) {
-      // Sin transacciones en Mongo local, se retiran solo los documentos de este intento.
+    const removeHistory = async () => {
+      // Los _id de los documentos y del archivo pertenecen solo a este intento.
       await MessageModel.deleteMany({ _id: { $in: pendingMessages.map(message => message._id) } });
       const file = storedImage && resolveMediaPath([conversationId, storedImage.filename]);
       if (file) await unlink(file).catch(err => logger.warn('whatsapp.send-image.cleanup', { id, motivo: motivo(err) }));
+    };
 
+    try {
+      await MessageModel.insertMany(pendingMessages, { ordered: true });
+    } catch (error) {
+      await removeHistory();
       if ((error as { code?: number })?.code !== 11000) throw error;
       const existing = await MessageModel.find({ conversationId, id: { $in: pendingMessages.map(message => message.id) } })
         .select('id status mediaUrl').lean();
@@ -133,22 +159,31 @@ export async function POST(req: NextRequest) {
     const updateStatus = (messageId: string, status: Message['status']) =>
       MessageModel.updateOne({ id: messageId, conversationId, status: 'pending' }, { $set: { status } });
 
-    const [imageResult] = await Promise.all([
-      sendMediaMessage({ phone: recipient, type: 'image', media, filename, mimetype }),
-      bumpLastMessage(pg, conversationId, { text, sender: 'agent' }),
-    ]);
+    const imageResult = await sendMediaMessage({ phone: recipient, type: 'image', media, filename, mimetype });
 
     if (imageResult.ok === false) {
-      imageStatus = failureStatus(imageResult.status);
       textStatus = textId ? 'failed' : undefined;
-      await Promise.all([updateStatus(imageId, imageStatus), textId && updateStatus(textId, 'failed')]);
+      if (isWhatsappDisconnected(imageResult)) {
+        await removeHistory();
+        return disconnected('failed', textStatus);
+      }
+
+      imageStatus = failureStatus(imageResult.status);
+      await Promise.all([
+        updateStatus(imageId, imageStatus),
+        textId && updateStatus(textId, 'failed'),
+        bumpLastMessage(pg, conversationId, { text, sender: 'agent' }),
+      ]);
       const error = textId ? 'WhatsApp no confirmó la imagen. El texto no se envió.' : 'WhatsApp no confirmó la imagen.';
       return sendError(error, 502, imageStatus, textStatus);
     }
 
     imageStatus = 'sent';
     if (!textId) {
-      await updateStatus(imageId, imageStatus);
+      await Promise.all([
+        updateStatus(imageId, imageStatus),
+        bumpLastMessage(pg, conversationId, { text, sender: 'agent' }),
+      ]);
       return NextResponse.json({ imageStatus, mediaUrl });
     }
 
@@ -156,8 +191,19 @@ export async function POST(req: NextRequest) {
       sendTextMessage(recipient, text),
       updateStatus(imageId, imageStatus),
     ]);
+    if (textResult.ok === false && isWhatsappDisconnected(textResult)) {
+      await Promise.all([
+        MessageModel.deleteOne({ id: textId, conversationId, status: 'pending' }),
+        bumpLastMessage(pg, conversationId, { text: '', sender: 'agent' }),
+      ]);
+      return disconnected(imageStatus, 'failed', mediaUrl);
+    }
+
     textStatus = textResult.ok === false ? failureStatus(textResult.status) : 'sent';
-    await updateStatus(textId, textStatus);
+    await Promise.all([
+      updateStatus(textId, textStatus),
+      bumpLastMessage(pg, conversationId, { text, sender: 'agent' }),
+    ]);
 
     return textResult.ok === false
       ? sendError('WhatsApp confirmó la imagen, pero no confirmó el texto.', 502, imageStatus, textStatus)

@@ -84,6 +84,18 @@ describe('multimedia enviada por el chat', () => {
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ mediaUrl }));
   });
 
+  it('propaga la desconexión sin guardar el documento', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      success: false, code: 'WHATSAPP_DISCONNECTED', message: 'WhatsApp no está conectado',
+    }, { status: 400 })));
+
+    const response = await enviarDesdeRuta('document', 'data:application/pdf;base64,cHJ1ZWJh');
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'WHATSAPP_DISCONNECTED' });
+    expect(saveMedia).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('registra el PDF sin escribir el archivo', async () => {
     contestarEnvio();
     create.mockResolvedValue({ id: messageId });

@@ -3,17 +3,24 @@ import { NextRequest } from 'next/server';
 import { POST } from '@/app/api/whatsapp/send-image/route';
 import { MessageModel } from '@/models/Message';
 
-const { sendMedia, sendText, saveMedia } = vi.hoisted(() => ({
+const { sendMedia, sendText, saveMedia, getStatus, removeFile, bumpLastMessage } = vi.hoisted(() => ({
   sendMedia: vi.fn(),
   sendText: vi.fn(),
   saveMedia: vi.fn(),
+  getStatus: vi.fn(),
+  removeFile: vi.fn(),
+  bumpLastMessage: vi.fn(),
 }));
 
+vi.mock('node:fs/promises', async (importOriginal) => ({
+  ...await importOriginal<typeof import('node:fs/promises')>(),
+  unlink: removeFile,
+}));
 vi.mock('@/lib/auth', () => ({ requireUserPermission: async () => null }));
 vi.mock('@/lib/postgres', () => ({ connectToPostgres: async () => ({
   conversation: { findUnique: async () => ({ channel: 'whatsapp', contact: { phone: '+51900000001' } }) },
 }) }));
-vi.mock('@/lib/repositories/conversationRepo', () => ({ bumpLastMessage: async () => {} }));
+vi.mock('@/lib/repositories/conversationRepo', () => ({ bumpLastMessage }));
 vi.mock('@/lib/mongodb', () => ({ connectToDatabase: async () => ({}), isDbConnected: () => true }));
 vi.mock('@/lib/mediaStorage', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/mediaStorage')>(),
@@ -21,6 +28,7 @@ vi.mock('@/lib/mediaStorage', async (importOriginal) => ({
 }));
 vi.mock('@/lib/whatsappService', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/whatsappService')>(),
+  getWhatsappStatus: getStatus,
   sendMediaMessage: sendMedia,
   sendTextMessage: sendText,
 }));
@@ -43,6 +51,10 @@ beforeEach(() => {
   vi.stubEnv('WHATSAPP_SERVICE_URL', 'http://localhost:3001');
   vi.stubEnv('WHATSAPP_SERVICE_SECRET', 'test-only');
   vi.spyOn(MessageModel, 'insertMany').mockImplementation(async () => []);
+  vi.spyOn(MessageModel, 'deleteMany').mockResolvedValue({ acknowledged: true, deletedCount: 2 });
+  vi.spyOn(MessageModel, 'deleteOne').mockResolvedValue({ acknowledged: true, deletedCount: 1 });
+  getStatus.mockResolvedValue({ ok: true, data: { isConnected: true } });
+  removeFile.mockResolvedValue(undefined);
   vi.spyOn(MessageModel, 'updateOne').mockResolvedValue({
     acknowledged: true, matchedCount: 1, modifiedCount: 1, upsertedCount: 0, upsertedId: null,
   });
@@ -97,6 +109,45 @@ describe('imágenes del chat de WhatsApp', () => {
   it('conserva la URL de una imagen de la galería', async () => {
     expect(await (await send(remoteMedia)).json()).toMatchObject({ mediaUrl: remoteMedia });
     expect(saveMedia).not.toHaveBeenCalled();
+  });
+
+  it('rechaza una imagen sin sesión antes de guardar el archivo o los mensajes', async () => {
+    getStatus.mockResolvedValue({ ok: true, data: { isConnected: false } });
+    const response = await send();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'WHATSAPP_DISCONNECTED' });
+    expect(saveMedia).not.toHaveBeenCalled();
+    expect(MessageModel.insertMany).not.toHaveBeenCalled();
+    expect(sendMedia).not.toHaveBeenCalled();
+    expect(bumpLastMessage).not.toHaveBeenCalled();
+  });
+
+  it('retira la imagen y el texto pendientes si el servicio se desconecta antes de enviar la imagen', async () => {
+    sendMedia.mockResolvedValue({ ok: false, status: 400, code: 'WHATSAPP_DISCONNECTED' });
+    const response = await send();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'WHATSAPP_DISCONNECTED', imageStatus: 'failed' });
+    const [inserted] = vi.mocked(MessageModel.insertMany).mock.calls[0];
+    const messages = inserted as Array<{ _id: unknown }>;
+    expect(MessageModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: messages.map(message => message._id) } });
+    expect(removeFile).toHaveBeenCalledOnce();
+    expect(sendText).not.toHaveBeenCalled();
+    expect(bumpLastMessage).not.toHaveBeenCalled();
+  });
+
+  it('conserva la imagen enviada si el servicio se desconecta antes del texto', async () => {
+    sendText.mockResolvedValue({ ok: false, status: 400, code: 'WHATSAPP_DISCONNECTED' });
+    const response = await send();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: 'WHATSAPP_DISCONNECTED', imageStatus: 'sent', textStatus: 'failed', mediaUrl: storedMedia,
+    });
+    expect(MessageModel.deleteOne).toHaveBeenCalledWith({
+      id: id + '_text', conversationId: 'conv_prueba', status: 'pending',
+    });
+    expect(MessageModel.deleteMany).not.toHaveBeenCalled();
+    expect(removeFile).not.toHaveBeenCalled();
+    expect(bumpLastMessage).toHaveBeenCalledWith(expect.anything(), 'conv_prueba', { text: '', sender: 'agent' });
   });
 
   it('no envía el texto si falla la imagen', async () => {

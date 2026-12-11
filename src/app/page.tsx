@@ -12,6 +12,9 @@ import {
   isLid,
   getJidForSending,
   getWhatsappStatus,
+  isWhatsappDisconnected,
+  WHATSAPP_DISCONNECTED,
+  WHATSAPP_DISCONNECTED_MESSAGE,
   getSessionPhone,
   getSessionName,
   formatPhoneDisplay,
@@ -496,6 +499,7 @@ export default function HomePage() {
   // Handle Send Message
   const handleSendMessage = async (conversationId: string, text: string, aiGenerated: boolean = false,mediaUrl?: string, interactive?: InteractiveContent,mediaType?: Message['mediaType'], filename?: string, mimetype?: string) => {
     const timestamp = formatTime();
+    const createdAt = new Date().toISOString();
     const conv = conversations.find(c => c.id === conversationId);
     if (!conv) return;
 
@@ -508,7 +512,7 @@ export default function HomePage() {
     const enviarImagenYTexto = esImagenAdjunta && !!text.trim();
     const imagenManualDeWhatsApp = conv.channel === 'whatsapp' && !aiGenerated &&
       !interactive && esImagenAdjunta;
-    const guardarAntesDeEnviar = textoManualDeWhatsApp || imagenManualDeWhatsApp;
+    const usarIdDeEnvio = textoManualDeWhatsApp || imagenManualDeWhatsApp;
     const esAudioSimulado = !!mediaUrl && mediaUrl.startsWith('data:audio/');
     const esVideo = !!mediaUrl && mediaUrl.startsWith('data:video/');
     const esDocumentoWhatsApp = conv.channel === 'whatsapp' && !!mediaUrl &&
@@ -517,17 +521,17 @@ export default function HomePage() {
     const nombreDocumento = esDocumento ? (filename || text.trim() || 'Documento') : undefined;
 
     const newMsg: Message = {
-      id: guardarAntesDeEnviar
+      id: usarIdDeEnvio
         ? `m_${crypto.getRandomValues(new Uint32Array(4)).join('-')}`
         : `m_${Date.now()}`,
       conversationId,
-      createdAt: new Date().toISOString(),
+      createdAt,
       sender: 'agent',
       senderName: 'Asistente XIO',
       text: interactive ? interactive.body : text,
       timestamp,
       channel: conv.channel,
-      status: guardarAntesDeEnviar ? 'pending' : 'sent',
+      status: 'sent',
       aiGenerated,
       // Los documentos enviados solo conservan la tarjeta y sus metadatos en
       // Mongo; el binario de origen no se deja como una descarga en el chat.
@@ -540,59 +544,55 @@ export default function HomePage() {
       interactive
     };
 
-    let textoImagenWhatsAppEnviado = false;
-
     const imageMsg: Message = {
-    ...newMsg,
-    id: `${newMsg.id}_image`,
-    text: '',
-    mediaUrl,
-    hasMedia: true,
-    mediaType: 'image',
+      ...newMsg,
+      id: `${newMsg.id}_image`,
+      text: '',
+      mediaUrl,
+      hasMedia: true,
+      mediaType: 'image',
+    };
+    const textMsg: Message = {
+      ...newMsg,
+      id: `${newMsg.id}_text`,
+      text: text.trim(),
+      mediaUrl: undefined,
+      hasMedia: false,
+      mediaType: undefined,
     };
 
-  const textMsg: Message = {
-    ...newMsg,
-    id: `${newMsg.id}_text`,
-    text: text.trim(),
-    mediaUrl: undefined,
-    hasMedia: false,
-    mediaType: undefined,
+    const showOutgoing = (messages: Message[]) => {
+      const last = messages[messages.length - 1];
+      const preview = last.interactive?.body ?? (last.hasMedia
+        ? last.mediaType === 'document'
+          ? `📎 ${last.text || filename || 'Documento adjunto'}`
+          : `📷 ${last.text || 'Imagen adjunta'}`
+        : last.text);
+      setMessagesMap(prev => ({
+        ...prev,
+        [conversationId]: mergeMessagesChronologically([...(prev[conversationId] || []), ...messages]),
+      }));
+      setConversations(prev => prev.map(c =>
+        c.id === conversationId && (!c.updatedAt || c.updatedAt <= createdAt)
+          ? { ...c, lastMessage: preview, lastMessageTime: 'Ahora', unreadCount: 0, updatedAt: createdAt }
+          : c
+      ));
     };
 
-    // Update Messages Map
-    setMessagesMap(prev => ({
-      ...prev,
-      [conversationId]: sortMessagesChronologically([
-        ...(prev[conversationId] || []),
-        ...(enviarImagenYTexto ? [imageMsg, textMsg] : [newMsg]),
-      ]),
-    }));
+    const persist = (message: Message) => {
+      apiFetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(message),
+      }).catch(() => null);
+    };
 
-    // Update Conversation Last Message
-    setConversations(prev => prev.map(c => {
-      if (c.id === conversationId) {
-        return {
-          ...c,
-          lastMessage: interactive
-            ? interactive.body
-            : enviarImagenYTexto
-              ? text.trim()
-              : mediaUrl
-                ? esDocumento
-                  ? `📎 ${text || filename || 'Documento adjunto'}`
-                  : `📷 ${text || 'Imagen adjunta'}`
-                : text,
-          lastMessageTime: 'Ahora',
-          unreadCount: 0,
-          // La lista etiqueta cada chat con su ultima actividad real, asi que
-          // el objeto en memoria debe reflejarla igual que la base.
-          updatedAt: new Date().toISOString()
-        };
-      }
-      return c;
-    }));
-
+    if (conv.channel !== 'whatsapp') {
+      const messages = enviarImagenYTexto ? [imageMsg, textMsg] : [newMsg];
+      showOutgoing(messages);
+      messages.forEach(persist);
+      return;
+    }
 
     if (textoManualDeWhatsApp) {
       const response = await apiFetch('/api/whatsapp/send-text', {
@@ -601,19 +601,18 @@ export default function HomePage() {
         body: JSON.stringify({ id: newMsg.id, conversationId, text }),
       }).catch(() => null);
       const result = await response?.json().catch(() => null);
+      if (result?.code === WHATSAPP_DISCONNECTED) {
+        setWhatsappError(result.error || WHATSAPP_DISCONNECTED_MESSAGE);
+        return;
+      }
+
       let status: Message['status'] = 'pending';
       if (result?.status === 'sent' || result?.status === 'failed') {
         status = result.status;
       } else if (response && response.status >= 400 && response.status < 500) {
         status = 'failed';
       }
-
-      setMessagesMap(prev => ({
-        ...prev,
-        [conversationId]: (prev[conversationId] || []).map(message =>
-          message.id === newMsg.id ? { ...message, status } : message
-        ),
-      }));
+      showOutgoing([{ ...newMsg, status }]);
       if (!response?.ok) {
         setWhatsappError(result?.error || 'No se pudo confirmar el envío de WhatsApp.');
       }
@@ -621,211 +620,128 @@ export default function HomePage() {
     }
 
     if (imagenManualDeWhatsApp) {
-      const idImagen = enviarImagenYTexto ? imageMsg.id : newMsg.id;
       const response = await apiFetch('/api/whatsapp/send-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: newMsg.id, conversationId, text, media: mediaUrl, filename, mimetype }),
       }).catch(() => null);
       const result = await response?.json().catch(() => null);
-      const noGuardado = response && response.status >= 400 && response.status < 500;
-      const statusOnError = noGuardado ? 'failed' : 'pending';
+      const image = enviarImagenYTexto ? imageMsg : newMsg;
+      if (result?.code === WHATSAPP_DISCONNECTED) {
+        if (result.imageStatus === 'sent') {
+          showOutgoing([{ ...image, mediaUrl: result.mediaUrl ?? image.mediaUrl }]);
+        }
+        setWhatsappError(result.error || WHATSAPP_DISCONNECTED_MESSAGE);
+        return;
+      }
 
-      setMessagesMap(prev => ({
-        ...prev,
-        [conversationId]: (prev[conversationId] || []).map(message => {
-          if (message.id === idImagen) {
-            return {
-              ...message,
-              status: result?.imageStatus ?? statusOnError,
-              mediaUrl: result?.mediaUrl ?? message.mediaUrl,
-            };
-          }
-          if (enviarImagenYTexto && message.id === textMsg.id) {
-            return { ...message, status: result?.textStatus ?? result?.imageStatus ?? statusOnError };
-          }
-          return message;
-        }),
-      }));
+      const statusOnError = response && response.status >= 400 && response.status < 500 ? 'failed' : 'pending';
+      const messages: Message[] = [{
+        ...image,
+        status: result?.imageStatus ?? statusOnError,
+        mediaUrl: result?.mediaUrl ?? image.mediaUrl,
+      }];
+      if (enviarImagenYTexto) {
+        messages.push({ ...textMsg, status: result?.textStatus ?? result?.imageStatus ?? statusOnError });
+      }
+      showOutgoing(messages);
       if (!response?.ok) {
         setWhatsappError(result?.error || 'No se pudo confirmar el envío por WhatsApp.');
       }
       return;
     }
 
-    if (conv.channel === 'whatsapp') {
-      // Priorizar el handle si contiene @lid (es el identificador real de WhatsApp).
-      // Si no, usar phone normalizado. Solo si phone no tiene @lid.
-      const handleHasLid = isLid(conv.contact.handle || '');
-      const phoneHasLid = isLid(conv.contact.phone || '');
-      let phone: string;
-      if (handleHasLid) {
-        phone = getJidForSending(conv.contact.handle!);
-      } else if (phoneHasLid) {
-        phone = getJidForSending(conv.contact.phone!);
-      } else {
-        phone = normalizePhone(conv.contact.phone || conv.contact.handle || '');
-      }
+    if (interactive) {
+      const lid = isLid(conv.contact.handle || '') ? conv.contact.handle!.split('@')[0] : null;
+      const real = normalizePhone(conv.contact.phone || '');
+      const result = real && real !== lid
+        ? await sendInteractiveMessage(real, interactive)
+        : { ok: false as const, error: 'No se puede enviar mensajes a leads' };
 
-      const esImagen = esImagenAdjunta;
-
-      if (interactive) {
-        const lid = isLid(conv.contact.handle || '') ? conv.contact.handle!.split('@')[0] : null;
-        const real = normalizePhone(conv.contact.phone || '');
-        const destino = real && real != lid ? real : ''
-
-        const r = destino
-          ? await sendInteractiveMessage(destino, interactive)
-          : { ok: false as const, status: 0, error: 'No se puede enviar mensajes a leads' };
-
-        if (r.ok === false) {
-
-          setMessagesMap(prev => ({
-            ...prev,
-            [conversationId]: (prev[conversationId] || []).map(m =>
-              m.id === newMsg.id ? { ...m, status: 'failed' } : m
-            )
-
-          }))
-          setWhatsappError(`WhatsApp Cloud: ${r.error}`);
-        }
-
-      } else if (phone && (text.trim() || mediaUrl || interactive)) {
-        let resultado;
-        let resultadoImagen:
-        | Awaited<ReturnType<typeof sendMediaMessage>>
-        | undefined;
-        let resultadoTexto:
-        | Awaited<ReturnType<typeof sendTextMessage>>
-        | undefined;
-
-        let mensajeFallidoId = newMsg.id;
-
-      if (esImagen) {
-        resultadoImagen = await sendMediaMessage({
-        phone,
-        type: 'image',
-        media: mediaUrl,
-        conversationId,
-        filename,
-        mimetype,
-        });
-        resultado = resultadoImagen;
-
-        if (resultadoImagen.ok) {
-          const mensaje = enviarImagenYTexto ? imageMsg : newMsg;
-          const idGuardado = resultadoImagen.data.historyMessageId;
-          if (idGuardado) {
-            setMessagesMap(prev => ({
-              ...prev,
-              [conversationId]: mergeMessagesChronologically([
-                { ...mensaje, id: idGuardado },
-                ...(prev[conversationId] || []).filter(msg => msg.id !== mensaje.id),
-              ]),
-            }));
-          } else {
-            setWhatsappError('La imagen se envió por WhatsApp, pero no se pudo guardar en el historial del CRM.');
-          }
-        }
-
-        if (!resultadoImagen.ok) {
-          mensajeFallidoId = enviarImagenYTexto ? imageMsg.id : newMsg.id;
-          if (enviarImagenYTexto) {
-            setMessagesMap(prev => ({
-              ...prev,
-              [conversationId]: (prev[conversationId] || []).map(m =>
-                m.id === textMsg.id ? { ...m, status: 'failed' } : m
-              )
-            }));
-          }
-      } else if (text.trim()) {
-        resultadoTexto = await sendTextMessage(phone, text.trim());
-        resultado = resultadoTexto;
-
-      if (!resultadoTexto.ok) {
-        mensajeFallidoId = textMsg.id;
-      } else {
-        textoImagenWhatsAppEnviado = true;
-      }
-    }
-  }
-        else if (esDocumentoWhatsApp) {
-          const documentoEnviado = await sendMediaMessage({
-            phone,
-            type: 'document',
-            media: mediaUrl,
-            conversationId,
-            filename: nombreDocumento,
-            mimetype,
-            caption: text.trim() || undefined,
-          });
-          resultado = documentoEnviado;
-          if (documentoEnviado.ok) {
-            const idGuardado = documentoEnviado.data.historyMessageId;
-            if (idGuardado) {
-              setMessagesMap(prev => ({
-                ...prev,
-                [conversationId]: mergeMessagesChronologically([
-                  { ...newMsg, id: idGuardado },
-                  ...(prev[conversationId] || []).filter(msg => msg.id !== newMsg.id),
-                ]),
-              }));
-            } else {
-              setWhatsappError('WhatsApp recibió el documento, pero no se pudo guardar en el historial del CRM.');
-            }
-          }
-        } else if (esAudioSimulado) {
-            resultado = await sendMediaMessage({
-            phone,
-            type: 'audio',
-            media: mediaUrl,
-            mimetype: 'audio/mpeg; codecs=opus',
-          });
-        } else if (esVideo) {
-          resultado = await sendMediaMessage({
-            phone,
-            type: 'video',
-            media: mediaUrl,
-            caption: text.trim() || undefined,
-          });
-        } else {
-          resultado = await sendTextMessage(phone, text.trim());
-        }
-
-        if (resultado.ok === false) {
-          // El mensaje quedo en el chat pero NO salio: se marca en rojo.
-          setMessagesMap(prev => ({
-            ...prev,
-            [conversationId]: (prev[conversationId] || []).map(m =>
-              m.id === mensajeFallidoId ? { ...m, status: 'failed' } : m
-            )
-          }));
-          const detalle = resultado.error === 'El numero no esta registrado en WhatsApp' ||
-            resultado.error.includes('registrado')
-            ? `El número ${phone} no está registrado en WhatsApp`
-            : `WhatsApp: ${resultado.error}`;
-          setWhatsappError(detalle);
-        }
-      }
+      showOutgoing([result.ok ? newMsg : { ...newMsg, status: 'failed' }]);
+      if (result.ok === false) setWhatsappError(`WhatsApp Cloud: ${result.error}`);
+      persist(newMsg);
+      return;
     }
 
-    // La ruta de envío guarda la imagen o el documento. El texto va aparte.
-    const mediaPersistedBySendRoute = esDocumentoWhatsApp || (conv.channel === 'whatsapp' && esImagenAdjunta);
-    const messagesToPersist = mediaPersistedBySendRoute
-      ? enviarImagenYTexto && textoImagenWhatsAppEnviado
-        ? [textMsg]
-        : []
-      : enviarImagenYTexto
-        ? [imageMsg, textMsg]
-        : [newMsg];
+    // Priorizar el LID sobre el número telefónico al resolver el destinatario.
+    const { handle, phone: contactPhone } = conv.contact;
+    const lid = [handle, contactPhone].find(value => isLid(value || ''));
+    const phone = lid ? getJidForSending(lid) : normalizePhone(contactPhone || handle || '');
+    if (!phone) {
+      setWhatsappError('El contacto no tiene un número de WhatsApp.');
+      return;
+    }
 
-    messagesToPersist.forEach(message => {
-      apiFetch('/api/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(message)
-      }).catch(() => null);
-    });
+    const showSendError = (error: string) => {
+      setWhatsappError(error.includes('registrado')
+        ? `El número ${phone} no está registrado en WhatsApp`
+        : `WhatsApp: ${error}`);
+    };
+
+    if (esImagenAdjunta) {
+      const image = enviarImagenYTexto ? imageMsg : newMsg;
+      const result = await sendMediaMessage({ phone, type: 'image', media: mediaUrl, conversationId, filename, mimetype });
+      if (result.ok === false) {
+        showSendError(result.error);
+        if (!isWhatsappDisconnected(result)) {
+          const messages = enviarImagenYTexto ? [image, textMsg] : [image];
+          showOutgoing(messages.map(message => ({ ...message, status: 'failed' })));
+        }
+        return;
+      }
+
+      const sentImage = { ...image, id: result.data.historyMessageId ?? image.id };
+      if (!result.data.historyMessageId) {
+        setWhatsappError('La imagen se envió por WhatsApp, pero no se pudo guardar en el historial del CRM.');
+      }
+      if (!enviarImagenYTexto) {
+        showOutgoing([sentImage]);
+        return;
+      }
+
+      const sentText = await sendTextMessage(phone, textMsg.text);
+      if (sentText.ok === false) {
+        showSendError(sentText.error);
+        showOutgoing(isWhatsappDisconnected(sentText) ? [sentImage] : [sentImage, { ...textMsg, status: 'failed' }]);
+        return;
+      }
+      showOutgoing([sentImage, textMsg]);
+      persist(textMsg);
+      return;
+    }
+
+    let result: Awaited<ReturnType<typeof sendMediaMessage>>;
+    if (esDocumentoWhatsApp) {
+      result = await sendMediaMessage({
+        phone, type: 'document', media: mediaUrl, conversationId, filename: nombreDocumento,
+        mimetype, caption: text.trim() || undefined,
+      });
+    } else if (esAudioSimulado) {
+      result = await sendMediaMessage({ phone, type: 'audio', media: mediaUrl, mimetype: 'audio/mpeg; codecs=opus' });
+    } else if (esVideo) {
+      result = await sendMediaMessage({ phone, type: 'video', media: mediaUrl, caption: text.trim() || undefined });
+    } else {
+      result = await sendTextMessage(phone, text.trim());
+    }
+
+    if (result.ok === false) {
+      showSendError(result.error);
+      if (!isWhatsappDisconnected(result)) showOutgoing([{ ...newMsg, status: 'failed' }]);
+      return;
+    }
+
+    if (esDocumentoWhatsApp) {
+      const historyId = result.data.historyMessageId;
+      if (!historyId) {
+        setWhatsappError('WhatsApp recibió el documento, pero no se pudo guardar en el historial del CRM.');
+      }
+      showOutgoing([{ ...newMsg, id: historyId ?? newMsg.id }]);
+      return;
+    }
+
+    showOutgoing([newMsg]);
+    persist(newMsg);
   };
 
 

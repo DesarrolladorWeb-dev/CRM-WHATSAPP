@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireWriteAccess } from '@/lib/auth';
 import {
+  isWhatsappDisconnected,
   normalizePhone,
   sendMediaMessage,
+  WHATSAPP_DISCONNECTED,
   type SendMediaOptions,
   type MediaType,
 } from '@/lib/whatsappService';
@@ -56,12 +58,15 @@ export async function POST(req: NextRequest) {
 
     const result = await sendMediaMessage(options);
 
-    if (!result.ok) {
-      const errorMsg = 'error' in result ? result.error : 'Error desconocido';
-      const errorStatus = 'status' in result ? result.status : 500;
+    if (result.ok === false) {
+      const { error: errorMsg, status: errorStatus } = result;
       logger.error('whatsapp.send-media.error', { error: errorMsg });
       return NextResponse.json(
-        { success: false, error: errorMsg },
+        {
+          success: false,
+          error: errorMsg,
+          ...(isWhatsappDisconnected(result) ? { code: WHATSAPP_DISCONNECTED } : {}),
+        },
         { status: errorStatus || 500 }
       );
     }

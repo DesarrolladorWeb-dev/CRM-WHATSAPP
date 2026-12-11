@@ -205,13 +205,21 @@ export interface ProductInfoOptions {
   productoId?: number;
 }
 
+export const WHATSAPP_DISCONNECTED = 'WHATSAPP_DISCONNECTED';
+export const WHATSAPP_DISCONNECTED_MESSAGE = 'WhatsApp no está conectado';
+
+export function isWhatsappDisconnected(result: { status: number; error: string; code?: string }): boolean {
+  return result.code === WHATSAPP_DISCONNECTED ||
+    (result.status === 400 && result.error === WHATSAPP_DISCONNECTED_MESSAGE);
+}
+
 type AsService<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string; status: number };
+  | { ok: false; error: string; status: number; code?: string };
 
 type ServiceBody<T> = { success: boolean } & T;
 
-type Req<T> = { ok: boolean; data: ServiceBody<T> | null; error?: string; status?: number };
+type Req<T> = { ok: boolean; data: ServiceBody<T> | null; error?: string; status?: number; code?: string };
 
 /** Hace una peticion al servicio y nunca lanza: devuelve un resultado explicito. */
 async function request<T>(path: string, init?: RequestInit, browserPath?: string): Promise<Req<T>> {
@@ -236,6 +244,7 @@ async function request<T>(path: string, init?: RequestInit, browserPath?: string
         ok: false,
         data: null,
         status: res.status,
+        code: typeof body?.code === 'string' ? body.code : undefined,
         error: body?.message || body?.error || `HTTP ${res.status}`,
       };
     }
@@ -262,7 +271,12 @@ async function unwrap<T>(promise: Promise<Req<T>>): Promise<AsService<T>> {
     delete rest.success;
     return { ok: true, data: rest as T };
   }
-  return { ok: false, error: r.error || 'Error desconocido del servicio', status: r.status || 0 };
+  return {
+    ok: false,
+    error: r.error || 'Error desconocido del servicio',
+    status: r.status || 0,
+    ...(r.code ? { code: r.code } : {}),
+  };
 }
 
 /** GET /api/whatsapp/status */
