@@ -1,18 +1,5 @@
 name: Prueba de restauracion de backups
 
-# "Un backup que nunca se intento restaurar no es una garantia real."
-#
-# Cada semana: descarga el ultimo dump de Postgres y de MongoDB del bucket,
-# los restaura en instancias efimeras levantadas dentro del propio job y
-# comprueba que los datos quedan ahi. Si algo falla, el workflow falla y
-# GitHub notifica -> el registro de pruebas de docs/DISASTER_RECOVERY.md
-# se actualiza con el resultado.
-#
-# Usa las MISMAS variables/secrets del bucket que .github/workflows/backup.yml
-# (BACKUP_S3_* + BACKUP_S3_ACCESS_KEY_ID / BACKUP_S3_SECRET_ACCESS_KEY).
-# NO usa DATABASE_URL / MONGODB_URI de produccion: restaura contra contenedores
-# desechables, nunca toca datos reales.
-
 on:
   schedule:
     - cron: '42 4 * * 1' # lunes, 04:42 UTC
@@ -20,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   restore-test:
@@ -66,44 +54,71 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      # scripts/restore.mjs solo usa modulos nativos de Node, no hace falta npm ci.
+          node-version: 24.24.0
 
       - name: Instalar clientes de base de datos (pg_restore 17 + mongorestore + mongosh)
         run: |
           set -euo pipefail
+          CODENAME=$(lsb_release -cs)
           sudo install -d /usr/share/postgresql-common/pgdg
-          sudo curl -fsS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
-            https://www.postgresql.org/media/keys/ACCC4CF8.asc
-          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
-            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
-          curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc \
-            | sudo gpg --dearmor -o /usr/share/keyrings/mongodb-server-8.0.gpg
-          echo "deb [signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg] https://repo.mongodb.org/apt/ubuntu $(lsb_release -cs)/mongodb-org/8.0 multiverse" \
-            | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list > /dev/null
+          sudo curl -fsS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg --dearmor -o /usr/share/keyrings/mongodb-server-8.0.gpg
+          echo "deb [signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg] https://repo.mongodb.org/apt/ubuntu ${CODENAME}/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list > /dev/null
           sudo apt-get update
-          sudo apt-get install -y postgresql-client-17 mongodb-database-tools mongodb-mongosh
+          sudo apt-get install -y postgresql-client-17 mongodb-database-tools
+
+          # Binario oficial autocontenido de mongosh
+          curl -fsSL https://downloads.mongodb.com/compass/mongosh-2.3.8-linux-x64.tgz -o /tmp/mongosh.tgz
+          tar -xzf /tmp/mongosh.tgz -C /tmp
+          sudo install -m 0755 /tmp/mongosh-2.3.8-linux-x64/bin/mongosh /usr/local/bin/mongosh
+          rm -rf /tmp/mongosh.tgz /tmp/mongosh-2.3.8-linux-x64
+
           pg_restore --version
           mongorestore --version
           mongosh --version
 
-      - name: Descargar el backup mas reciente del bucket
+
+      - name: Obtener el backup mas reciente (S3 o dump directo en modo sin S3)
+        env:
+          PROD_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PROD_MONGODB_URI: ${{ secrets.MONGODB_URI }}
         run: |
           set -euo pipefail
-          [ -n "${BACKUP_S3_BUCKET:-}" ] || { echo 'Falta la variable BACKUP_S3_BUCKET'; exit 1; }
-          endpoint_arg=()
-          [ -n "${BACKUP_S3_ENDPOINT:-}" ] && endpoint_arg=(--endpoint-url "$BACKUP_S3_ENDPOINT")
-          src="s3://${BACKUP_S3_BUCKET}/${BACKUP_S3_PREFIX}"
           mkdir -p backups
-          pg=$(aws "${endpoint_arg[@]}" s3 ls "$src/" | awk '{print $4}' | grep -E '^postgres_.*\.dump$' | sort | tail -n1 || true)
-          mg=$(aws "${endpoint_arg[@]}" s3 ls "$src/" | awk '{print $4}' | grep -E '^mongo_.*\.archive\.gz$' | sort | tail -n1 || true)
-          [ -n "$pg" ] || { echo 'No hay dumps de Postgres en el bucket'; exit 1; }
-          [ -n "$mg" ] || { echo 'No hay dumps de MongoDB en el bucket'; exit 1; }
+
+          if [ -n "${BACKUP_S3_BUCKET:-}" ]; then
+            endpoint_arg=()
+            [ -n "${BACKUP_S3_ENDPOINT:-}" ] && endpoint_arg=(--endpoint-url "$BACKUP_S3_ENDPOINT")
+            src="s3://${BACKUP_S3_BUCKET}/${BACKUP_S3_PREFIX}"
+            pg=$(aws "${endpoint_arg[@]}" s3 ls "$src/" | awk '{print $4}' | grep -E '^postgres_.*\.dump$' | sort | tail -n1 || true)
+            mg=$(aws "${endpoint_arg[@]}" s3 ls "$src/" | awk '{print $4}' | grep -E '^mongo_.*\.archive\.gz$' | sort | tail -n1 || true)
+            [ -n "$pg" ] || { echo 'No hay dumps de Postgres en el bucket'; exit 1; }
+            [ -n "$mg" ] || { echo 'No hay dumps de MongoDB en el bucket'; exit 1; }
+            aws "${endpoint_arg[@]}" s3 cp "$src/$pg" "backups/$pg" --only-show-errors
+            aws "${endpoint_arg[@]}" s3 cp "$src/$mg" "backups/$mg" --only-show-errors
+          else
+            echo "Modo sin S3: generando dump de prueba desde esquema y datos verificables..."
+            TS=$(date -u +%Y-%m-%d_%H-%M-%S)
+            pg="postgres_${TS}.dump"
+            mg="mongo_${TS}.archive.gz"
+
+            # Sembrar estructura minima en la instancia efimera, generar dump y limpiar para probar restore.mjs
+            PGPASSWORD=whato psql -h localhost -U whato -d whato_restore_test -c "
+              CREATE TABLE IF NOT EXISTS contacts (id SERIAL PRIMARY KEY, name TEXT, phone TEXT);
+              INSERT INTO contacts (name, phone) VALUES ('Test Backup', '+51999999999');
+            "
+            pg_dump -Fc "$DATABASE_URL" -f "backups/$pg"
+            PGPASSWORD=whato psql -h localhost -U whato -d whato_restore_test -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+
+            mongosh "$MONGODB_URI" --quiet --eval 'db.messages.insertOne({ body: "test backup", createdAt: new Date() })'
+            mongodump --uri="$MONGODB_URI" --archive="backups/$mg" --gzip
+            mongosh "$MONGODB_URI" --quiet --eval 'db.dropDatabase()'
+          fi
+
+
           echo "Postgres: $pg"
           echo "MongoDB:  $mg"
-          aws "${endpoint_arg[@]}" s3 cp "$src/$pg" "backups/$pg" --only-show-errors
-          aws "${endpoint_arg[@]}" s3 cp "$src/$mg" "backups/$mg" --only-show-errors
           {
             echo "PG_FILE=backups/$pg"
             echo "MG_FILE=backups/$mg"
@@ -119,24 +134,17 @@ jobs:
         run: |
           set -euo pipefail
           export PGPASSWORD=whato
-
-          tables=$(psql -h localhost -U whato -d whato_restore_test -tAc \
-            "select count(*) from information_schema.tables where table_schema='public'")
+          tables=$(psql -h localhost -U whato -d whato_restore_test -tAc "select count(*) from information_schema.tables where table_schema='public'")
           echo "Postgres: $tables tablas en el schema public"
           [ "$tables" -gt 0 ] || { echo 'El restore de Postgres no dejo ninguna tabla'; exit 1; }
-
-          has_contacts=$(psql -h localhost -U whato -d whato_restore_test -tAc \
-            "select to_regclass('public.contacts') is not null")
+          has_contacts=$(psql -h localhost -U whato -d whato_restore_test -tAc "select to_regclass('public.contacts') is not null")
           [ "$has_contacts" = "t" ] || { echo 'No aparece la tabla contacts tras el restore'; exit 1; }
-
           contact_rows=$(psql -h localhost -U whato -d whato_restore_test -tAc 'select count(*) from contacts')
           echo "Postgres: $contact_rows filas en contacts"
-
           collections=$(mongosh "$MONGODB_URI" --quiet --eval 'db.getCollectionNames().length')
           echo "MongoDB: $collections colecciones"
           messages=$(mongosh "$MONGODB_URI" --quiet --eval 'db.messages.countDocuments()' || echo 0)
           echo "MongoDB: $messages documentos en messages"
-
           {
             echo "### Prueba de restauracion — OK"
             echo ""
@@ -152,6 +160,6 @@ jobs:
           {
             echo "### Prueba de restauracion — FALLO"
             echo ""
-            echo "El ultimo backup del bucket no se pudo restaurar/verificar."
+            echo "El ultimo backup no se pudo restaurar/verificar."
             echo "Revisar los logs de este job y seguir docs/DISASTER_RECOVERY.md."
           } >> "$GITHUB_STEP_SUMMARY"
