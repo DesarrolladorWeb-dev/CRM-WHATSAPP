@@ -1,5 +1,6 @@
 
 "use client";
+import { CommercialDashboard } from "./CommercialDashboard";
 import ResponsibleSelector from "./ResponsibleSelector";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -164,7 +165,7 @@ const [assigneeError, setAssigneeError] = useState("");
   const [page, setPage] = useState(1);
 const [pageSize, setPageSize] = useState(10);
   const [viewMode, setViewMode] = useState<
-  "agenda" | "calendar"
+  "agenda" | "calendar" | "dashboard"
 >("agenda");
 
 const [selectedDate, setSelectedDate] =
@@ -365,6 +366,7 @@ useEffect(() => {
   pageSize,
 ]);
   function openNew() {
+    setViewMode("agenda");
     setContactSearch("");
     setEditingId(null);
     setForm({ ...emptyForm });
@@ -563,7 +565,7 @@ if (saving) return;
             Nuevo seguimiento
           </button>
         </div>
-
+{viewMode !== "dashboard" && (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {stats.map((stat) => {
             const Icon = stat.icon;
@@ -591,13 +593,14 @@ if (saving) return;
                     : items.filter(
                         (item) => classify(item, now) === stat.id
                       ).length}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                             </div>
+            </button>
+          );
+        })}
+      </div>
+      )}
 
-        {error && (
+      {error && (
           <div role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
             {error}
           </div>
@@ -792,10 +795,12 @@ if (saving) return;
           <div className="flex items-center justify-between">
             <div className="flex flex-wrap items-center gap-3">
   <h2 className="font-bold">
-    {viewMode === "agenda"
+  {viewMode === "dashboard"
+    ? "Rendimiento comercial"
+    : viewMode === "agenda"
       ? "Agenda comercial"
       : "Calendario comercial"}
-  </h2>
+</h2>
 
   <div className="flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
     <button
@@ -824,6 +829,24 @@ if (saving) return;
       <CalendarDays size={14} />
       Calendario
     </button>
+    {canAssignOthers && (
+  <button
+    type="button"
+    aria-pressed={viewMode === "dashboard"}
+    disabled={saving}
+    onClick={() => {
+      setShowForm(false);
+      setViewMode("dashboard");
+    }}
+    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
+      viewMode === "dashboard"
+        ? "bg-blue-600 text-white"
+        : "text-slate-600 dark:text-slate-300"
+    }`}
+  >
+    Rendimiento
+  </button>
+)}
   </div>
 </div>
 
@@ -839,7 +862,28 @@ if (saving) return;
               />
             </button>
           </div>
-
+{viewMode === "dashboard" ? (
+  !canAssignOthers ? (
+    <p className="py-10 text-center text-sm text-slate-500">
+      No tienes permisos para acceder al rendimiento comercial.
+    </p>
+  ) : loading ? (
+    <p className="py-10 text-center text-sm text-slate-500">
+      Cargando indicadores comerciales...
+    </p>
+  ) : loadFailed ? (
+    <p className="py-10 text-center text-sm text-red-500">
+      No se pudieron cargar los indicadores.
+      Intenta actualizar.
+    </p>
+  ) : (
+    <CommercialDashboard
+      items={items}
+      now={now}
+    />
+  )
+) : (
+  <>
           <div className="flex flex-wrap gap-2">
             <div className="relative min-w-0 flex-1">
               <Search
@@ -1110,9 +1154,11 @@ if (saving) return;
                     »
                   </button>
 
-                </div>
-              </div>
+                              </div>
+                              </div>
             )}
+          </>
+        )}
         </div>
 
       </div>
